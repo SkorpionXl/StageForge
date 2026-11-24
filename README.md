@@ -1,8 +1,10 @@
 # FreeCAD Stage Workbench (working title)
 
-Plan trusses, stage platforms and lighting fixtures in FreeCAD and export the rig as **MVR** for grandMA3 and other MVR-capable consoles and visualisers.
+A free alternative to Vectorworks Spotlight for people who plan events without making a living from it: hobby lighting crews, school and community venues, small rental companies, apprentices.
 
-> **Status:** planning. Nothing to install yet. See [`docs/SPEC.md`](docs/SPEC.md) (German) for scope and roadmap.
+Plan trusses, stage platforms and lighting fixtures in FreeCAD and export the rig as **MVR** for grandMA3 and other MVR-capable consoles and visualisers. It covers the essentials (rig drawing, parts list, MVR export), not every Spotlight feature.
+
+> **Status:** early development. The empty workbench loads in FreeCAD 1.1; no tools yet. See [`docs/SPEC.md`](docs/SPEC.md) (German) for scope and roadmap.
 
 ## Planned for v0.1
 - Global Truss F31, F32, F33, F34: straights, corners, T-joints, crosses, base plates
