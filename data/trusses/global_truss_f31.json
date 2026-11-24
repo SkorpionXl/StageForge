@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "manufacturer": "Global Truss",
+  "system": "F31",
+  "description": "Single tube (1-point) system with conical connectors. No bracing.",
+  "profile": {
+    "type": "tube",
+    "chords": 1,
+    "outer_mm": 50,
+    "chord_spacing_mm": 0,
+    "chord_diameter_mm": 50,
+    "chord_wall_mm": 2,
+    "brace_diameter_mm": null,
+    "brace_wall_mm": null,
+    "material": "EN AW-6082 T6",
+    "connector": "conical",
+    "notes": "F31PL (heavy duty, 48 x 3 mm tube) exists as a separate series and is not part of v0.1."
+  },
+  "sources": [
+    {"id": "gt_catalog_v3", "title": "Global Truss Trusses catalogue v3 (PDF via audiovias.com)", "url": "https://audiovias.com/descarga/318/global-truss-catalogos/10891/global-truss-trusses-v3.pdf"}
+  ],
+  "verification": "All values are UNVERIFIED. The catalogue lists no weights for F31; weight_kg must be filled from the official datasheet.",
+  "parts": [
+    {"id": "F31050", "kind": "straight", "length_mm": 500, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31100", "kind": "straight", "length_mm": 1000, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31150", "kind": "straight", "length_mm": 1500, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31200", "kind": "straight", "length_mm": 2000, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31250", "kind": "straight", "length_mm": 2500, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31300", "kind": "straight", "length_mm": 3000, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+
+    {"id": "F31C30", "kind": "corner", "ways": 3, "weight_kg": null, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F31T35", "kind": "t_joint", "ways": 3, "weight_kg": null, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F31T40", "kind": "t_joint", "ways": 4, "weight_kg": null, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F31C41", "kind": "cross", "ways": 4, "weight_kg": null, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F31C55", "kind": "cross", "ways": 5, "weight_kg": null, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+
+    {"id": "F31R050-180", "kind": "circle_part", "circle_diameter_mm": 1000, "arc_deg": 180, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31R075-90", "kind": "circle_part", "circle_diameter_mm": 1500, "arc_deg": 90, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31R100-90", "kind": "circle_part", "circle_diameter_mm": 2000, "arc_deg": 90, "weight_kg": null, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F31R125-90", "kind": "circle_part", "circle_diameter_mm": 2500, "arc_deg": 90, "weight_kg": null, "source": "gt_catalog_v3", "verified": false}
+  ]
+}

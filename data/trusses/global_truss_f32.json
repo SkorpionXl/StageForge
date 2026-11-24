@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "manufacturer": "Global Truss",
+  "system": "F32",
+  "description": "2-point ladder / I-beam truss, conical connectors. Corners exist as H (horizontal) and V (vertical) variants.",
+  "profile": {
+    "type": "ladder",
+    "chords": 2,
+    "outer_mm": 290,
+    "chord_spacing_mm": 240,
+    "chord_diameter_mm": 50,
+    "chord_wall_mm": 2,
+    "brace_diameter_mm": 20,
+    "brace_wall_mm": 2,
+    "material": "EN AW-6082 T6",
+    "connector": "conical",
+    "notes": "outer_mm and chord_spacing_mm assumed identical to F33/F34 (290 / 240). Check against official drawing."
+  },
+  "sources": [
+    {"id": "gt_catalog_v3", "title": "Global Truss Trusses catalogue v3 (PDF via audiovias.com)", "url": "https://audiovias.com/descarga/318/global-truss-catalogos/10891/global-truss-trusses-v3.pdf"}
+  ],
+  "verification": "All values are UNVERIFIED until checked against the official Global Truss datasheet or the official Global Truss Vectorworks library.",
+  "parts": [
+    {"id": "F32050", "kind": "straight", "length_mm": 500, "weight_kg": 1.7, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32100", "kind": "straight", "length_mm": 1000, "weight_kg": 2.5, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32150", "kind": "straight", "length_mm": 1500, "weight_kg": 3.5, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32200", "kind": "straight", "length_mm": 2000, "weight_kg": 4.6, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32250", "kind": "straight", "length_mm": 2500, "weight_kg": 5.7, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32300", "kind": "straight", "length_mm": 3000, "weight_kg": 6.7, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32350", "kind": "straight", "length_mm": 3500, "weight_kg": 7.8, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32400", "kind": "straight", "length_mm": 4000, "weight_kg": 8.6, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32450", "kind": "straight", "length_mm": 4500, "weight_kg": 9.9, "source": "gt_catalog_v3", "verified": false},
+    {"id": "F32500", "kind": "straight", "length_mm": 5000, "weight_kg": 10.9, "source": "gt_catalog_v3", "verified": false},
+
+    {"id": "F32C19H", "kind": "corner", "ways": 2, "angle_deg": 45, "plane": "H", "weight_kg": 7.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C19V", "kind": "corner", "ways": 2, "angle_deg": 45, "plane": "V", "weight_kg": 7.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C20H", "kind": "corner", "ways": 2, "angle_deg": 60, "plane": "H", "weight_kg": 7.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C20V", "kind": "corner", "ways": 2, "angle_deg": 60, "plane": "V", "weight_kg": 7.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C21H", "kind": "corner", "ways": 2, "angle_deg": 90, "plane": "H", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C21V", "kind": "corner", "ways": 2, "angle_deg": 90, "plane": "V", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C22H", "kind": "corner", "ways": 2, "angle_deg": 120, "plane": "H", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C22V", "kind": "corner", "ways": 2, "angle_deg": 120, "plane": "V", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C23H", "kind": "corner", "ways": 2, "angle_deg": 135, "plane": "H", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C23V", "kind": "corner", "ways": 2, "angle_deg": 135, "plane": "V", "weight_kg": 4.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C31H", "kind": "corner", "ways": 3, "plane": "H", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C31V", "kind": "corner", "ways": 3, "plane": "V", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32T35H", "kind": "t_joint", "ways": 3, "plane": "H", "weight_kg": 5.5, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32T35V", "kind": "t_joint", "ways": 3, "plane": "V", "weight_kg": 5.5, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32T42H", "kind": "t_joint", "ways": 4, "plane": "H", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32T42V", "kind": "t_joint", "ways": 4, "plane": "V", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C41H", "kind": "cross", "ways": 4, "plane": "H", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32C41V", "kind": "cross", "ways": 4, "plane": "V", "weight_kg": 6.0, "source": "gt_catalog_v3", "verified": false, "geometry": null},
+    {"id": "F32BASE", "kind": "base_plate", "weight_kg": 1.0, "source": "gt_catalog_v3", "verified": false, "geometry": null}
+  ]
+}

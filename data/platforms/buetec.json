@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "manufacturer": "Bütec",
+  "description": "Bütec plug-in-leg stage platforms. v0.1 covers the Standard series only.",
+  "sources": [
+    {"id": "buetec_catalog_en", "title": "Bütec catalogue EN (PDF via kotisivukone.com)", "url": "https://asiakas.kotisivukone.com/files/sgmoy_fi.kotisivukone.com/esitteet/Butec/Butec-Katalog_EN.pdf"},
+    {"id": "musicstore_std_2x1_indoor", "title": "Music Store: Bütec Standard 2x1 m indoor", "url": "https://www.musicstore.de/en_DE/EUR/Buetec-Stage-elements-Standard-2x-1m-Indoor/art-LIG0005166-000"}
+  ],
+  "verification": "All values are UNVERIFIED. Weights for other sizes, the exact frame height and how leg length maps to deck height must be measured on real Bütec parts or taken from an official Bütec datasheet.",
+  "series": {
+    "Standard": {
+      "deck_thickness_mm": 22,
+      "frame_height_mm": 100,
+      "frame_height_note": "catalogue states a stacking height of about 10 cm; used as frame height until measured",
+      "load_kn_m2": 7.5,
+      "leg_mount": "zinc die-cast corner fixings, round or square legs 45-55 mm, hand wheel",
+      "leg_types": ["plug-in", "telescopic"],
+      "deck_height_formula": "UNKNOWN - measure: deck top height = leg length + ? (depends on how far the leg enters the corner fixing)"
+    }
+  },
+  "parts": [
+    {"id": "BUETEC-STD-2000x1000-IN", "series": "Standard", "kind": "platform", "width_mm": 2000, "depth_mm": 1000, "weight_kg": 32, "use": "indoor", "source": "musicstore_std_2x1_indoor", "verified": false},
+    {"id": "BUETEC-STD-2000x1000-OUT", "series": "Standard", "kind": "platform", "width_mm": 2000, "depth_mm": 1000, "weight_kg": null, "use": "outdoor", "source": "buetec_catalog_en", "verified": false},
+    {"id": "BUETEC-STD-2000x500-IN", "series": "Standard", "kind": "platform", "width_mm": 2000, "depth_mm": 500, "weight_kg": null, "use": "indoor", "source": "buetec_catalog_en", "verified": false},
+    {"id": "BUETEC-STD-2000x500-OUT", "series": "Standard", "kind": "platform", "width_mm": 2000, "depth_mm": 500, "weight_kg": null, "use": "outdoor", "source": "buetec_catalog_en", "verified": false},
+    {"id": "BUETEC-STD-1000x1000", "series": "Standard", "kind": "platform", "width_mm": 1000, "depth_mm": 1000, "weight_kg": null, "use": "indoor", "source": "buetec_catalog_en", "verified": false, "notes": "existence of this size to be confirmed"}
+  ]
+}

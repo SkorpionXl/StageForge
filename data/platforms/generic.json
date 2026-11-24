@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "manufacturer": "Generic",
+  "description": "Manufacturer-neutral stage platforms. Height is the top-of-deck height above floor and is set freely by the user; the presets are only shortcuts.",
+  "defaults": {
+    "deck_thickness_mm": 22,
+    "frame_height_mm": 100,
+    "leg_size_mm": 50,
+    "leg_inset_mm": 0,
+    "height_presets_mm": [200, 400, 600, 800, 1000, 1200]
+  },
+  "parts": [
+    {"id": "GEN-2000x1000", "kind": "platform", "width_mm": 2000, "depth_mm": 1000, "weight_kg": null},
+    {"id": "GEN-2000x500", "kind": "platform", "width_mm": 2000, "depth_mm": 500, "weight_kg": null},
+    {"id": "GEN-1000x1000", "kind": "platform", "width_mm": 1000, "depth_mm": 1000, "weight_kg": null},
+    {"id": "GEN-1000x500", "kind": "platform", "width_mm": 1000, "depth_mm": 500, "weight_kg": null},
+    {"id": "GEN-CUSTOM", "kind": "platform", "width_mm": null, "depth_mm": null, "weight_kg": null, "notes": "user-defined size"}
+  ]
+}

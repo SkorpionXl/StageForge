@@ -1,0 +1,4 @@
+pymvr
+trimesh
+numpy
+pytest
