@@ -44,11 +44,22 @@ Die komplette Spezifikation steht in `docs/SPEC.md`. Bei Unklarheiten gilt die S
 7. Logik ohne FreeCAD-GUI testbar halten: Geometrie- und Exportfunktionen bekommen Daten rein, nicht `FreeCADGui`.
 8. Englisch im Code und als Oberflächen-Basis. Alle sichtbaren Texte über `QT_TRANSLATE_NOOP`/`translate()`.
 
+## Entwicklungsumgebung (Bens Rechner)
+- System: Ubuntu 26.04 LTS, System-Python 3.14
+- FreeCAD **1.1.4 als AppImage**: `~/Programme/FreeCAD_1.1.4-Linux-x86_64-py311.AppImage` (nicht im PATH)
+- FreeCAD bringt eigenes **Python 3.11** mit → Code muss mit 3.11 laufen (keine 3.12+-Syntax).
+- User-Daten: `~/.local/share/FreeCAD/v1-1/`
+- Mod-Ordner: `~/.local/share/FreeCAD/v1-1/Mod/` (existiert noch nicht, beim ersten Verlinken anlegen)
+- Repo: `~/Dokumente/Projekte/FreeCAD StageForge` (Pfad mit Leerzeichen → immer in Anführungszeichen)
+- venv für pytest/Spikes: `.venv/` mit System-Python 3.14, Pakete aus `requirements-dev.txt`
+
 ## Befehle
-- Tests: `pytest tests/`
-- FreeCAD ohne GUI (Headless-Tests mit echtem FreeCAD): `freecadcmd` bzw. unter Windows `FreeCADCmd.exe`
-- Addon lokal installieren: Repo-Ordner in den FreeCAD-Mod-Ordner verlinken (Pfad steht in FreeCAD unter Bearbeiten → Einstellungen → Allgemein, bzw. `App.getUserAppDataDir()`)
-- MVR-Spike: `python spikes/mvr_axis_test.py`
+- venv anlegen: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+- Tests: `.venv/bin/pytest tests/`
+- FreeCAD ohne GUI: `~/Programme/FreeCAD_1.1.4-Linux-x86_64-py311.AppImage freecadcmd <script.py>`
+  (AppRun startet jedes Programm aus `usr/bin/` des AppImage, wenn es als 1. Argument kommt)
+- Addon lokal installieren: `mkdir -p ~/.local/share/FreeCAD/v1-1/Mod && ln -s "$PWD" ~/.local/share/FreeCAD/v1-1/Mod/StageWB`
+- MVR-Spike: `.venv/bin/python spikes/mvr_axis_test.py`
 
 ## Stand (23.11.2026)
 - Fertig: SPEC, Datenkataloge (unverifiziert), MVR-Spike (läuft, schreibt gültige MVR 1.6)
