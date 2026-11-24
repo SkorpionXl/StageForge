@@ -26,12 +26,17 @@ class StageWorkbench(Gui.Workbench):
 
     def Initialize(self):
         """Called once, the first time the workbench is activated."""
-        # Commands (Truss, Platform, Fixture, Export MVR, Parts list) are
-        # registered here in later stages.
+        from freecad.StageWB import commands
+
+        commands.register()
+        self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "Stage"), commands.TOOLBAR)
+        self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&Stage"), commands.TOOLBAR)
         App.Console.PrintLog("Stage workbench initialized\n")
 
     def Activated(self):
-        pass
+        from freecad.StageWB.safety import show_notice_once
+
+        show_notice_once()
 
     def Deactivated(self):
         pass
