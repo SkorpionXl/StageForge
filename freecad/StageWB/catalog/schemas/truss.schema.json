@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stagewb/truss.schema.json",
+  "title": "Truss system catalogue",
+  "description": "One file per truss system in data/trusses/. Units: mm and kg. Unknown values are null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manufacturer", "system", "description", "profile", "sources", "verification", "parts"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manufacturer": {"type": "string", "minLength": 1},
+    "system": {"type": "string", "minLength": 1},
+    "description": {"type": "string"},
+    "verification": {"type": "string"},
+    "profile": {"$ref": "#/$defs/profile"},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}}
+  },
+  "$defs": {
+    "mm": {"type": "number", "exclusiveMinimum": 0},
+    "mm_or_null": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "url"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string"},
+        "url": {"type": "string", "pattern": "^https?://"}
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "chords", "outer_mm", "chord_spacing_mm", "chord_diameter_mm", "chord_wall_mm", "brace_diameter_mm", "brace_wall_mm"],
+      "properties": {
+        "type": {"enum": ["tube", "ladder", "triangle", "square"]},
+        "chords": {"type": "integer", "minimum": 1, "maximum": 4},
+        "outer_mm": {"$ref": "#/$defs/mm"},
+        "outer_height_mm": {"$ref": "#/$defs/mm_or_null"},
+        "chord_spacing_mm": {"type": "number", "minimum": 0},
+        "chord_diameter_mm": {"$ref": "#/$defs/mm"},
+        "chord_wall_mm": {"$ref": "#/$defs/mm_or_null"},
+        "brace_diameter_mm": {"$ref": "#/$defs/mm_or_null"},
+        "brace_wall_mm": {"$ref": "#/$defs/mm_or_null"},
+        "material": {"type": "string"},
+        "connector": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "weight_kg", "source", "verified"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["straight", "corner", "t_joint", "cross", "box_corner", "base_plate", "circle_part"]},
+        "length_mm": {"$ref": "#/$defs/mm"},
+        "weight_kg": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "source": {"type": "string", "minLength": 1},
+        "verified": {"type": "boolean"},
+        "ways": {"type": "integer", "minimum": 2, "maximum": 6},
+        "angle_deg": {"type": "number", "exclusiveMinimum": 0, "maximum": 180},
+        "plane": {"enum": ["H", "V"]},
+        "geometry": {"type": ["object", "null"]},
+        "circle_diameter_mm": {"$ref": "#/$defs/mm"},
+        "arc_deg": {"type": "number", "exclusiveMinimum": 0, "maximum": 360},
+        "conflict": {"type": "string"},
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "straight"}}},
+          "then": {"required": ["length_mm"]}
+        },
+        {
+          "if": {"properties": {"kind": {"enum": ["corner", "t_joint", "cross", "box_corner"]}}},
+          "then": {"required": ["ways", "geometry"]}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "base_plate"}}},
+          "then": {"required": ["geometry"]}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "circle_part"}}},
+          "then": {"required": ["circle_diameter_mm", "arc_deg"]}
+        }
+      ]
+    }
+  }
+}

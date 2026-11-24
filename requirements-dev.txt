@@ -2,3 +2,4 @@ pymvr
 trimesh
 numpy
 pytest
+jsonschema
