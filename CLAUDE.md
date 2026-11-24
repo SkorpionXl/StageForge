@@ -49,8 +49,8 @@ Die komplette Spezifikation steht in `docs/SPEC.md`. Bei Unklarheiten gilt die S
 - FreeCAD **1.1.4 als AppImage**: `~/Programme/FreeCAD_1.1.4-Linux-x86_64-py311.AppImage` (nicht im PATH)
 - FreeCAD bringt eigenes **Python 3.11** mit → Code muss mit 3.11 laufen (keine 3.12+-Syntax).
 - User-Daten: `~/.local/share/FreeCAD/v1-1/`
-- Mod-Ordner: `~/.local/share/FreeCAD/v1-1/Mod/` (existiert noch nicht, beim ersten Verlinken anlegen)
-- Repo: `~/Dokumente/Projekte/FreeCAD StageForge` (Pfad mit Leerzeichen → immer in Anführungszeichen)
+- Mod-Ordner: `~/.local/share/FreeCAD/v1-1/Mod/`, Addon ist als `Mod/StageWB` verlinkt
+- Repo: `~/Dokumente/Projekte/FreeCAD_StageForge`
 - venv für pytest/Spikes: `.venv/` mit System-Python 3.14, Pakete aus `requirements-dev.txt`
 
 ## Befehle
@@ -62,7 +62,7 @@ Die komplette Spezifikation steht in `docs/SPEC.md`. Bei Unklarheiten gilt die S
 - MVR-Spike: `.venv/bin/python spikes/mvr_axis_test.py`
 
 ## Stand (23.11.2026)
-- Fertig: SPEC, Datenkataloge (unverifiziert), MVR-Spike (läuft, schreibt gültige MVR 1.6)
+- Fertig: SPEC, Datenkataloge (unverifiziert), MVR-Spike (läuft, schreibt gültige MVR 1.6), Etappe 1 (Gerüst, Workbench lädt in 1.1.4)
 - Offen: Spikes S1–S6 aus `docs/SPEC.md` Kapitel 9
 
 ## Reihenfolge der ersten Etappen
