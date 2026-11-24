@@ -62,7 +62,7 @@ Die komplette Spezifikation steht in `docs/SPEC.md`. Bei Unklarheiten gilt die S
 - MVR-Spike: `.venv/bin/python spikes/mvr_axis_test.py`
 
 ## Stand (23.11.2026)
-- Fertig: SPEC, Datenkataloge (unverifiziert), MVR-Spike (läuft, schreibt gültige MVR 1.6), Etappe 1 (Gerüst, Workbench lädt in 1.1.4)
+- Fertig: SPEC, Datenkataloge (unverifiziert), MVR-Spike (läuft, schreibt gültige MVR 1.6), Etappe 1 (Gerüst, Workbench lädt in 1.1.4), Etappe 2 (Katalog-Loader `catalog/`, JSON-Schemas in `catalog/schemas/`, Schema-Prüfung nur in pytest, da FreeCAD kein `jsonschema` mitbringt)
 - Offen: Spikes S1–S6 aus `docs/SPEC.md` Kapitel 9
 
 ## Reihenfolge der ersten Etappen
