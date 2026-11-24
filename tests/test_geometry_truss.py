@@ -8,6 +8,7 @@ from freecad.StageWB.catalog import load_all
 from freecad.StageWB.geometry.truss import (
     chord_positions,
     faces,
+    rolled,
     roll_step_deg,
     straight_tubes,
 )
@@ -93,6 +94,20 @@ def test_single_tube_has_no_braces(profiles):
 def test_shortest_parts_still_work(profiles):
     for p in profiles.values():
         assert straight_tubes(p, 170)
+
+
+def test_roll_90_turns_ladder_flat(profiles):
+    tubes = straight_tubes(profiles["F32"], 1000)
+    lo, hi = _bounds(rolled(tubes, 90))
+    assert hi[1] - lo[1] == pytest.approx(profiles["F32"]["outer_mm"])
+    assert hi[2] - lo[2] == pytest.approx(profiles["F32"]["chord_diameter_mm"])
+
+
+def test_roll_keeps_length_and_axis(profiles):
+    tubes = straight_tubes(profiles["F33"], 1000)
+    for a, b in zip(tubes, rolled(tubes, 120)):
+        assert a.length == pytest.approx(b.length)
+        assert a.start[0] == b.start[0]
 
 
 def test_roll_steps(profiles):

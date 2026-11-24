@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- square truss in simple perspective -->
+  <g stroke="#78909c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <polyline points="8,44 16,26 24,44 32,26 40,44 48,26 56,44"/>
+    <polyline points="16,26 22,16 30,26 38,16 46,26 54,16"/>
+    <line x1="8" y1="26" x2="8" y2="44"/>
+    <line x1="8" y1="26" x2="14" y2="16"/>
+    <line x1="56" y1="26" x2="56" y2="44"/>
+    <line x1="56" y1="26" x2="62" y2="16"/>
+  </g>
+  <g stroke="#37474f" stroke-width="3.5" stroke-linecap="round" fill="none">
+    <line x1="14" y1="16" x2="62" y2="16"/>
+    <line x1="8" y1="26" x2="56" y2="26"/>
+    <line x1="8" y1="44" x2="56" y2="44"/>
+  </g>
+</svg>

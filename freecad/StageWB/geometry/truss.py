@@ -69,6 +69,20 @@ def roll_step_deg(profile):
     return 120 if profile.get("type") == "triangle" else 90
 
 
+def rolled(tubes, roll_deg):
+    """Tubes rotated by ``roll_deg`` around the truss axis (X)."""
+    if not roll_deg:
+        return list(tubes)
+    a = math.radians(roll_deg)
+    c, s = math.cos(a), math.sin(a)
+
+    def rot(p):
+        x, y, z = p
+        return (x, y * c - z * s, y * s + z * c)
+
+    return [Tube(rot(t.start), rot(t.end), t.diameter, t.role) for t in tubes]
+
+
 def straight_tubes(profile, length_mm):
     """All tubes of a straight section of ``length_mm``."""
     if not length_mm or length_mm <= 0:
