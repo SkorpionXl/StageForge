@@ -6,7 +6,9 @@
   <date>2026-11-24</date>
   <!-- TODO: set a public contact address before publishing -->
   <maintainer email="maintainer@example.invalid">Ben</maintainer>
-  <license>LGPL-2.1-or-later</license>
+  <license file="LICENSE">LGPL-2.1-or-later</license>
+  <url type="repository" branch="main">https://github.com/SkorpionXl/StageForge</url>
+  <url type="bugtracker">https://github.com/SkorpionXl/StageForge/issues</url>
   <icon>Resources/Icons/StageWB.svg</icon>
   <freecadmin>1.1.0</freecadmin>
   <tag>stage</tag>
