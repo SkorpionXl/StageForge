@@ -1,6 +1,6 @@
 # Pflichtenheft – FreeCAD Stage Workbench (Arbeitstitel)
 
-Stand: 23.11.2026 · Version des Dokuments: 0.1 · Autor: Ben
+Stand: 24.11.2026 · Version des Dokuments: 0.2 · Autor: Ben
 
 ## 1. Ziel
 
@@ -150,6 +150,9 @@ Ein Testprojekt, das komplett durchlaufen muss:
 
 ## 11. Sicherheit
 
-Das Plugin rechnet **keine Statik**. Gewichte sind Richtwerte zum Planen.
+Das Plugin rechnet **keine Statik und keine Lasten**. Gewichte sind Richtwerte zum Planen.
 Jede Konstruktion braucht die Herstellerangaben, die Belastungstabellen und eine sachkundige Person.
-Das steht im README, im Export-Dialog und im Stücklisten-Kopf.
+
+- **Lastangaben der Hersteller** (z. B. `load_kn_m2` bei Bütec) dürfen in `data/` stehen. Angezeigt werden sie frühestens nach v0.1 und nur mit Quelle und dem Hinweis „Herstellerangabe, vom Plugin nicht geprüft“.
+- **Sicherheitshinweis** an vier Stellen: README, einmalig beim ersten Start der Workbench, Export-Dialog, Stücklisten-Kopf.
+- **Haftung**: Keine eigenen AGB. Der Gewährleistungs- und Haftungsausschluss der LGPL-2.1 gilt. Vor v1.0 (Addon Manager) rechtlich prüfen lassen.

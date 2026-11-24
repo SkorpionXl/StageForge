@@ -37,7 +37,7 @@ Die komplette Spezifikation steht in `docs/SPEC.md`. Bei Unklarheiten gilt die S
 ## Harte Regeln
 1. **Keine erfundenen Teiledaten.** Maße und Gewichte kommen nur aus `data/`. Fehlt ein Wert: `null` lassen und im Issue/Commit vermerken.
 2. Teile mit `"verified": false` funktionieren, lösen aber beim Export einen Hinweis aus.
-3. **Keine Statik.** Niemals Lastaussagen erzeugen. Gewichte sind Richtwerte. Sicherheitshinweis bleibt im README, Export-Dialog und Stücklisten-Kopf.
+3. **Keine Statik, keine Lastberechnung.** Lastangaben der Hersteller dürfen in `data/` stehen und nur mit Quelle und Hinweis „vom Plugin nicht geprüft“ angezeigt werden (frühestens nach v0.1). Gewichte sind Richtwerte. Sicherheitshinweis steht im README, einmalig beim ersten Start der Workbench, im Export-Dialog und im Stücklisten-Kopf. Keine eigenen AGB – der Gewährleistungsausschluss der LGPL reicht; vor v1.0 rechtlich prüfen lassen.
 4. Koordinaten intern in **mm, Z oben** (FreeCAD = MVR). Umrechnung für `.glb` nur an einer Stelle (`export/gltf.py`), nach Ergebnis von Spike S1.
 5. Jedes Stage-Objekt bekommt beim Anlegen eine feste UUID und behält sie (für Re-Export in die MA).
 6. `init_gui.py` importiert nur, was für die Workbench-Anmeldung nötig ist. Schwere Imports (pymvr, numpy) erst im Befehl.
