@@ -1,10 +1,10 @@
-# Pflichtenheft – FreeCAD Stage Workbench (Arbeitstitel)
+# Pflichtenheft – StageForge (Desktop-App)
 
-Stand: 24.11.2026 · Version des Dokuments: 0.2 · Autor: Ben
+Stand: 25.11.2026 · Version des Dokuments: 0.3 · Autor: Ben
 
 ## 1. Ziel
 
-Ein kostenloses, offenes FreeCAD-Addon, mit dem man **Bühnenpodeste, Traversen und Lampen** planen und das Rig als **MVR** für die **grandMA3** exportieren kann.
+Ein kostenloses, offenes Desktop-Programm für Windows, macOS und Linux, mit dem man **Bühnenpodeste, Traversen und Lampen** planen und das Rig als **MVR** für die **grandMA3** exportieren kann.
 
 Es ersetzt nicht Vectorworks Spotlight komplett. Es deckt das ab, was die meisten wirklich brauchen:
 Rig zeichnen → Stückliste → MVR in die MA.
@@ -12,21 +12,23 @@ Rig zeichnen → Stückliste → MVR in die MA.
 ## 2. Zielgruppe
 
 - Hobby-Lichtleute, Schul- und Gemeindetechnik, kleine Verleiher, Azubis
-- Leute, die mit FreeCAD noch nie gearbeitet haben → Bedienung muss ohne CAD-Wissen gehen
+- Leute ohne CAD-Erfahrung → Bedienung muss ohne CAD-Wissen gehen
 - Nicht die Zielgruppe: Großproduktionen mit Statiknachweis, Braceworks-Ersatz
 
 ## 3. Grundsatzentscheidungen
 
 | Thema | Entscheidung |
 |---|---|
-| Plattform | FreeCAD **1.1** oder neuer |
-| Addon-Struktur | „Modern namespaced addon“ (`freecad/<Name>/init_gui.py`, `package.xml`) |
-| Sprache Code/Oberfläche | Englisch als Basis, deutsche Übersetzung (Qt-Translation) |
-| Lizenz | **LGPL-2.1-or-later** (wie FreeCAD) |
-| MVR-Bibliothek | `pymvr` (MIT, reines Python, keine Abhängigkeiten) |
-| GDTF-Bibliothek | `pygdtf` zum Auslesen von Modes und Kanälen |
-| Teile-Daten | JSON-Kataloge in `data/`, getrennt vom Code |
-| 3D im MVR | `.glb` (glTF 2.0) – Konvention wird per Spike geklärt (Kap. 9) |
+| Plattform | Eigenständige Desktop-App für **Windows, macOS, Linux** (Entwicklung auf Linux) |
+| Technik | **Electron + TypeScript + Three.js**, Build mit electron-vite, Installer mit electron-builder |
+| Warum nicht C++/Qt | geprüft am 25.11.2026: Qt Quick 3D erzwingt GPL-3, libMVRgdtf hat eine Eigenlizenz (GPL-Verträglichkeit unklar), schreibt kein glTF, braucht Boost + Xerces; für Anfänger deutlich schwerer |
+| Warum nicht FreeCAD | Entscheidung vom 24.11.2026: eigenes Programm statt Addon; das FreeCAD-Addon liegt in `archive/freecad/` |
+| Sprache Code/Oberfläche | Englisch im Code, Oberfläche Deutsch + Englisch |
+| Lizenz | **LGPL-2.1-or-later**; alle Abhängigkeiten MIT o. ä. |
+| MVR | eigener Writer (XML in ZIP, `jszip`) – MVR 1.6 ist einfach genug |
+| GDTF | eigener Reader für Modes, Kanäle und Abmessungen (XML in ZIP) |
+| Teile-Daten | JSON-Kataloge in `data/`, getrennt vom Code, geprüft mit JSON-Schema |
+| 3D im MVR | `.glb` (glTF 2.0) aus Three.js `GLTFExporter` – Achsen-Konvention per Spike S1 |
 | Traversen-Geometrie | wird **parametrisch erzeugt**, nicht als fertige Modelle mitgeliefert |
 
 ## 4. Umfang v0.1 (Muss)
@@ -39,6 +41,7 @@ Rig zeichnen → Stückliste → MVR in die MA.
 - Einfügen aus einer **Teile-Bibliothek** (Panel mit System → Teiletyp → Länge)
 - **Anschlusspunkte** an jedem Ende: neues Teil rastet am offenen Ende ein, Ausrichtung automatisch
 - Drehen um die eigene Achse in 90°-Schritten (bei F33: 120°)
+- Drehen in der Draufsicht und Kippen (senkrecht stellen, z. B. für Türme) in 90°-Schritten
 - Eigenschaften je Teil: Artikelnummer, Länge, Gewicht, System, Position (MVR), Name
 
 ### 4.2 Podeste
@@ -53,7 +56,7 @@ Rig zeichnen → Stückliste → MVR in die MA.
 - Mode aus der GDTF wählen (Dropdown)
 - Felder: FixtureID, Universe, Adresse, Name, Position, Layer
 - An Traverse hängen (Lampe rastet auf Gurtrohr) oder frei stehend
-- Darstellung in FreeCAD: einfache Platzhalter-Box in der Größe aus der GDTF – das echte 3D-Modell zeigt die MA aus der GDTF
+- Darstellung in der App: einfache Platzhalter-Box in der Größe aus der GDTF – das echte 3D-Modell zeigt die MA aus der GDTF
 - Patch-Kollisionen werden gemeldet (gleiche Adresse doppelt, Bereich überschreitet 512)
 
 ### 4.4 Export
@@ -62,21 +65,22 @@ Rig zeichnen → Stückliste → MVR in die MA.
   - Podeste als `SceneObject` + `.glb`
   - Lampen als `Fixture` mit GDTF im Archiv, Mode, Adresse, FixtureID
   - Layern und Positionen
-- **Stückliste** als CSV: Artikelnummer, Bezeichnung, Anzahl, Einzel- und Gesamtgewicht
-- Hinweis im Export-Dialog, wenn Teile mit `verified: false` benutzt werden
+- **Stückliste** als CSV: Artikelnummer, Bezeichnung, Anzahl, Einzel- und Gesamtgewicht, „Daten geprüft“; Semikolon als Trenner, UTF-8 mit BOM (Excel), Dezimalkomma bei deutscher Oberfläche
+- Export-Dialog mit Sicherheitshinweis und Hinweis, wenn Teile mit `verified: false` benutzt werden
 
 ### 4.5 Bedienung
-- Eine Werkbank „Stage“ mit Toolbar: Traverse · Podest · Lampe · Export MVR · Stückliste
-- Alle Eingaben über Panels links (Task-Panel), keine Python-Konsole nötig
+- Ein Fenster: 3D-Ansicht mit Boden-Raster, Seitenleiste mit Bibliothek (Traverse · Podest · Lampe) und Eigenschaften der Auswahl
+- Ziehen mit der Maus, Einrasten, Drehen per Taste/Knopf, Rückgängig/Wiederholen
+- Projekt speichern/öffnen als `.json`, Export MVR, Stückliste CSV über normale Datei-Dialoge
 - Englisch und Deutsch
 
 ## 5. Nicht in v0.1
 
 - Statik / Lastberechnung (ausdrücklich nie als Nachweis)
 - MVR-Import
-- GDTF-Share-Download aus dem Plugin
+- GDTF-Share-Download aus der App
 - Motoren/Kettenzüge, Kabel, Ground-Support-Türme als fertige Baugruppen
-- 2D-Pläne (TechDraw)
+- 2D-Pläne / Druck
 - Kreisbogen-Geometrie, F34P/PL, F44 und andere Hersteller
 
 ## 6. Datenmodell
@@ -92,27 +96,29 @@ Maße in mm, weight_kg, source, verified (true/false), geometry (für Ecken etc.
 Profil je System: Typ (tube | ladder | triangle | square), Gurtabstand, Rohrdurchmesser.
 Aus dem Profil + Länge wird jede Gerade erzeugt.
 
-### 6.2 FreeCAD-Objekte (Python Feature)
-| Objekt | wichtigste Eigenschaften |
-|---|---|
-| `StageTruss` | CatalogId, System, Length, Weight, Roll, MvrPosition, MvrUuid |
-| `StagePlatform` | CatalogId, Width, Depth, Height, LegType |
-| `StageFixture` | GdtfFile, GdtfMode, FixtureId, Universe, Address, MvrUuid |
-| `StageLayer` | Gruppe, wird zu MVR-Layer |
+### 6.2 Projekt-Objekte (TypeScript, `app/src/core/`)
+Gespeichert wird nur, was der Nutzer festlegt. Maße und Gewichte kommen beim Öffnen immer frisch aus dem Katalog.
 
-Jedes Objekt bekommt beim Anlegen eine feste UUID, damit ein späterer Re-Export in der MA dieselben Objekte trifft.
+| Objekt | wichtigste Felder |
+|---|---|
+| `PlacedTruss` | uuid, catalogId, x, y, z (Anfang der Achse, mm), yaw, pitch, roll, name, position |
+| `PlacedPlatform` | uuid, catalogId, x, y, height (Oberkante), yaw, width/depth (nur frei wählbar) |
+| `PlacedFixture` | uuid, gdtfFile, mode, fixtureId, universe, address, name, x, y, z, yaw, layer |
+| `Layer` | uuid, name – wird zu MVR-Layer |
+
+Jedes Objekt bekommt beim Anlegen eine feste UUID, damit ein späterer Re-Export in der MA dieselben Objekte trifft. Kopien bekommen eine neue UUID.
 
 ## 7. MVR-Zuordnung
 
-| FreeCAD | MVR-Knoten | Geometrie |
+| Projekt | MVR-Knoten | Geometrie |
 |---|---|---|
-| StageTruss | `Truss` | `Geometry3D` → `.glb` (gleiche Teile per `Symdef`/`Symbol` nur einmal im Archiv) |
-| StagePlatform | `SceneObject` | `Geometry3D` → `.glb` |
-| StageFixture | `Fixture` | aus GDTF (kein eigenes Mesh) |
-| StageLayer | `Layer` | – |
+| PlacedTruss | `Truss` | `Geometry3D` → `.glb` (gleiche Teile per `Symdef`/`Symbol` nur einmal im Archiv) |
+| PlacedPlatform | `SceneObject` | `Geometry3D` → `.glb` |
+| PlacedFixture | `Fixture` | aus GDTF (kein eigenes Mesh) |
+| Layer | `Layer` | – |
 | Position-Feld | `AUXData/Position` | – |
 
-Koordinaten: FreeCAD arbeitet in mm, Z oben – genau wie MVR. Die Placement-Matrix geht 1:1 in den `Matrix`-Knoten (u, v, w, o).
+Koordinaten: Die App arbeitet intern in mm, Z oben – genau wie MVR (auch die Three.js-Szene). Die Lage geht 1:1 in den `Matrix`-Knoten (u, v, w, o), Drehung = Rz(yaw)·Ry(pitch)·Rx(roll). Umrechnung für `.glb` nur in `app/src/renderer/src/gltf.ts`.
 
 ## 8. Abnahmetest v0.1
 
@@ -131,9 +137,9 @@ Ein Testprojekt, das komplett durchlaufen muss:
 
 | # | Frage | Wie klären |
 |---|---|---|
-| S1 | Erwartet die MA `.glb` in mm/Z-oben oder glTF-Standard m/Y-oben? | `spikes/mvr_axis_test.py` – beide MVR in MA3 onPC importieren |
-| S2 | Kann FreeCAD 1.1 selbst `.glb` schreiben, und welche Achsen-Konvention nutzt es? | in Claude Code testen |
-| S3 | Darf `pymvr` mitgeliefert werden oder kommt es auf die Allow-List? | Issue bei FreeCAD/Addons stellen, sonst `_vendor/` |
+| S1 | Erwartet die MA `.glb` in mm/Z-oben oder glTF-Standard m/Y-oben? | in der App einmal mit A, einmal mit B exportieren (oder `spikes/mvr_axis_test.py`), beide in MA3 onPC importieren |
+| S2 | ~~Kann FreeCAD `.glb` schreiben?~~ | entfällt: Three.js `GLTFExporter` schreibt `.glb` (geprüft im Prototyp) |
+| S3 | ~~`pymvr` mitliefern?~~ | entfällt: eigener MVR-Writer in TypeScript |
 | S4 | Wie sehen Ecken/T-Stücke geometrisch aus (Schenkellänge)? | offizielle Global-Truss-Zeichnungen, echtes Teil messen |
 | S5 | Bütec: Podesthöhe = Beinlänge + ? | bei SLD/Chapel nachmessen |
 | S6 | Gewichte der Teile | alle `verified: false` gegen Global-Truss-Datenblatt prüfen |
@@ -142,17 +148,17 @@ Ein Testprojekt, das komplett durchlaufen muss:
 
 | Version | Inhalt |
 |---|---|
-| v0.1 | Kapitel 4 – Traversen, Podeste, Lampen, MVR-Export, Stückliste |
-| v0.2 | Kreisbögen, Türme als Baugruppe, Kettenzüge als Objekt, 2D-Plan mit TechDraw |
+| v0.1 | Kapitel 4 – Traversen, Podeste, Lampen, MVR-Export, Stückliste, Installer für Win/Mac/Linux |
+| v0.2 | Kreisbögen, Türme als Baugruppe, Kettenzüge als Objekt, 2D-Plan (Draufsicht drucken) |
 | v0.3 | MVR-Import, GDTF-Share-Anbindung, F34P/PL + F44 |
 | v0.4 | Weitere Hersteller (Prolyte, Eurotruss, Milos), weitere Podeste |
-| v1.0 | Aufnahme in den FreeCAD Addon Manager, Doku + Video-Tutorial |
+| v1.0 | Signierte Installer, Auto-Update, Doku + Video-Tutorial |
 
 ## 11. Sicherheit
 
-Das Plugin rechnet **keine Statik und keine Lasten**. Gewichte sind Richtwerte zum Planen.
+Das Programm rechnet **keine Statik und keine Lasten**. Gewichte sind Richtwerte zum Planen.
 Jede Konstruktion braucht die Herstellerangaben, die Belastungstabellen und eine sachkundige Person.
 
-- **Lastangaben der Hersteller** (z. B. `load_kn_m2` bei Bütec) dürfen in `data/` stehen. Angezeigt werden sie frühestens nach v0.1 und nur mit Quelle und dem Hinweis „Herstellerangabe, vom Plugin nicht geprüft“.
-- **Sicherheitshinweis** an vier Stellen: README, einmalig beim ersten Start der Workbench, Export-Dialog, Stücklisten-Kopf.
-- **Haftung**: Keine eigenen AGB. Der Gewährleistungs- und Haftungsausschluss der LGPL-2.1 gilt. Vor v1.0 (Addon Manager) rechtlich prüfen lassen.
+- **Lastangaben der Hersteller** (z. B. `load_kn_m2` bei Bütec) dürfen in `data/` stehen. Angezeigt werden sie frühestens nach v0.1 und nur mit Quelle und dem Hinweis „Herstellerangabe, vom Programm nicht geprüft“.
+- **Sicherheitshinweis** an vier Stellen: README, einmalig beim ersten Start der App, Export-Dialog, Stücklisten-Kopf.
+- **Haftung**: Keine eigenen AGB. Der Gewährleistungs- und Haftungsausschluss der LGPL-2.1 gilt. Vor v1.0 rechtlich prüfen lassen.
