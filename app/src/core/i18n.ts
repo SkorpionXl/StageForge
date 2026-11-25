@@ -1,0 +1,285 @@
+// All visible texts. English is the base, German has exactly the same keys
+// (the compiler checks this). Placeholders: {name}.
+
+const en = {
+  'app.untitled': 'Untitled',
+  'app.loading': 'Loading catalogues…',
+
+  'library.title': 'Library',
+  'library.system': 'Truss system',
+  'library.hint': 'Click a length to insert. With a truss selected, the new part is attached to its free end.',
+  'part.weightUnknown': 'weight unknown',
+  'part.unverified': 'Catalogue data not verified yet',
+
+  'sel.title': 'Selection',
+  'sel.none': 'Nothing selected',
+  'sel.length': 'Length',
+  'sel.weight': 'Weight',
+  'sel.orientation': 'Turn {yaw}° · Tilt {pitch}° · Roll {roll}°',
+  'sel.x': 'X (mm)',
+  'sel.y': 'Y (mm)',
+  'sel.z': 'Height of axis (mm)',
+  'sel.name': 'Name',
+  'sel.position': 'Position (MVR)',
+  'sel.positionHint': 'e.g. Front truss',
+  'sel.turn': 'Turn 90°',
+  'sel.tilt': 'Tilt 90°',
+  'sel.roll': 'Roll {step}°',
+  'sel.delete': 'Delete',
+
+  'toolbar.new': 'New',
+  'toolbar.open': 'Open…',
+  'toolbar.save': 'Save',
+  'toolbar.saveAs': 'Save as…',
+  'toolbar.undo': 'Undo',
+  'toolbar.redo': 'Redo',
+  'toolbar.fit': 'Fit view',
+  'toolbar.exportMvr': 'Export MVR…',
+  'toolbar.exportBom': 'Parts list (CSV)…',
+
+  'status.inserted': '{id} inserted',
+  'status.attached': '{id} attached to {target}',
+  'status.otherSystem': '{id} is a different system than the selection – placed separately',
+  'status.noFreeEnd': 'The selection has no free end – placed separately',
+  'status.snapped': 'Snapped to {target}',
+  'status.deleted': '{id} deleted',
+  'status.undo': 'Undone',
+  'status.redo': 'Redone',
+  'status.nothingToUndo': 'Nothing to undo',
+  'status.nothingToRedo': 'Nothing to redo',
+  'status.saved': 'Saved: {path}',
+  'status.opened': 'Opened: {path}',
+  'status.new': 'New project',
+  'status.exported': 'MVR exported: {path}',
+  'status.bomSaved': 'Parts list saved: {path}',
+  'status.nothingToExport': 'Nothing to export yet',
+  'status.error': 'Error: {message}',
+  'status.discard': 'Discard unsaved changes?',
+
+  'project.notAProject': 'This is not a StageForge project file.',
+  'project.invalidJson': 'The file is not valid JSON.',
+  'project.unsupportedVersion': 'Project version {version} is not supported.',
+  'project.unknownPart': 'Unknown part {id} was skipped.',
+  'project.newUuid': '{id}: missing or duplicate id, a new one was assigned.',
+
+  'catalog.errorTitle': 'The part catalogues in data/ could not be loaded:',
+
+  'dialog.ok': 'OK',
+  'dialog.cancel': 'Cancel',
+
+  'export.title': 'Export MVR',
+  'export.unverified': '{count} parts use catalogue data that has not been checked against the manufacturer yet:',
+  'export.allVerified': 'All parts use verified catalogue data.',
+  'export.convention': 'Axes inside the .glb files (spike S1 – until it is clear what grandMA3 expects)',
+  'export.conventionA': 'A: millimetres, Z up (like MVR)',
+  'export.conventionB': 'B: metres, Y up (glTF standard)',
+  'export.export': 'Export',
+
+  'safety.title': 'Safety',
+  'safety.long':
+    'This program does not perform any structural or load calculations.\n\n' +
+    'Weights are guide values for planning only. Catalogue data marked as not verified ' +
+    "has not been checked against the manufacturer's documents.\n\n" +
+    "Every structure needs the manufacturer's data and load tables and must be checked by a competent person.\n\n" +
+    'This software is provided without any warranty (LGPL-2.1-or-later).',
+  'safety.short':
+    "No structural or load calculation. Weights are guide values. Check every structure with the manufacturer's load tables.",
+
+  'help.keys':
+    'Drag a part to move it · left mouse on empty space: orbit · right mouse: pan · wheel: zoom · ' +
+    'R turn · K tilt · T roll · Del delete · Ctrl+Z undo · Ctrl+Y redo · F fit view',
+
+  'bom.title': 'Parts list',
+  'bom.project': 'Project',
+  'bom.date': 'Date',
+  'bom.articleNo': 'Article no.',
+  'bom.description': 'Description',
+  'bom.qty': 'Qty',
+  'bom.unitWeight': 'Unit weight (kg)',
+  'bom.totalWeight': 'Total weight (kg)',
+  'bom.verified': 'Data verified',
+  'bom.yes': 'yes',
+  'bom.no': 'no',
+  'bom.unknown': 'unknown',
+  'bom.sum': 'Total (known weights only)',
+  'bom.missingWeights': '{count} parts have no weight in the catalogue – the total is too low.',
+  'bom.straight': '{manufacturer} {system} straight {length} m',
+
+  'menu.file': 'File',
+  'menu.quit': 'Quit',
+  'menu.edit': 'Edit',
+  'menu.cut': 'Cut',
+  'menu.copy': 'Copy',
+  'menu.paste': 'Paste',
+  'menu.selectAll': 'Select all',
+  'menu.view': 'View',
+  'menu.reload': 'Reload',
+  'menu.devTools': 'Developer tools',
+  'menu.fullscreen': 'Full screen',
+
+  'file.project': 'StageForge project',
+  'file.mvr': 'My Virtual Rig',
+  'file.csv': 'CSV table'
+} as const
+
+export type MessageKey = keyof typeof en
+
+const de: Record<MessageKey, string> = {
+  'app.untitled': 'Unbenannt',
+  'app.loading': 'Kataloge werden geladen …',
+
+  'library.title': 'Bibliothek',
+  'library.system': 'Traversen-System',
+  'library.hint': 'Klick auf eine Länge fügt das Teil ein. Ist eine Traverse ausgewählt, wird das neue Teil an ihr freies Ende gesetzt.',
+  'part.weightUnknown': 'Gewicht unbekannt',
+  'part.unverified': 'Katalogdaten noch nicht geprüft',
+
+  'sel.title': 'Auswahl',
+  'sel.none': 'Nichts ausgewählt',
+  'sel.length': 'Länge',
+  'sel.weight': 'Gewicht',
+  'sel.orientation': 'Drehen {yaw}° · Kippen {pitch}° · Rollen {roll}°',
+  'sel.x': 'X (mm)',
+  'sel.y': 'Y (mm)',
+  'sel.z': 'Höhe Achse (mm)',
+  'sel.name': 'Name',
+  'sel.position': 'Position (MVR)',
+  'sel.positionHint': 'z. B. Fronttraverse',
+  'sel.turn': 'Drehen 90°',
+  'sel.tilt': 'Kippen 90°',
+  'sel.roll': 'Rollen {step}°',
+  'sel.delete': 'Löschen',
+
+  'toolbar.new': 'Neu',
+  'toolbar.open': 'Öffnen …',
+  'toolbar.save': 'Speichern',
+  'toolbar.saveAs': 'Speichern unter …',
+  'toolbar.undo': 'Rückgängig',
+  'toolbar.redo': 'Wiederholen',
+  'toolbar.fit': 'Alles zeigen',
+  'toolbar.exportMvr': 'Export MVR …',
+  'toolbar.exportBom': 'Stückliste (CSV) …',
+
+  'status.inserted': '{id} eingefügt',
+  'status.attached': '{id} an {target} angesetzt',
+  'status.otherSystem': '{id} ist ein anderes System als die Auswahl – separat platziert',
+  'status.noFreeEnd': 'Die Auswahl hat kein freies Ende – separat platziert',
+  'status.snapped': 'Eingerastet an {target}',
+  'status.deleted': '{id} gelöscht',
+  'status.undo': 'Rückgängig gemacht',
+  'status.redo': 'Wiederholt',
+  'status.nothingToUndo': 'Nichts zum Rückgängigmachen',
+  'status.nothingToRedo': 'Nichts zum Wiederholen',
+  'status.saved': 'Gespeichert: {path}',
+  'status.opened': 'Geöffnet: {path}',
+  'status.new': 'Neues Projekt',
+  'status.exported': 'MVR exportiert: {path}',
+  'status.bomSaved': 'Stückliste gespeichert: {path}',
+  'status.nothingToExport': 'Noch nichts zum Exportieren',
+  'status.error': 'Fehler: {message}',
+  'status.discard': 'Ungespeicherte Änderungen verwerfen?',
+
+  'project.notAProject': 'Das ist keine StageForge-Projektdatei.',
+  'project.invalidJson': 'Die Datei ist kein gültiges JSON.',
+  'project.unsupportedVersion': 'Projektversion {version} wird nicht unterstützt.',
+  'project.unknownPart': 'Unbekanntes Teil {id} wurde übersprungen.',
+  'project.newUuid': '{id}: fehlende oder doppelte ID, eine neue wurde vergeben.',
+
+  'catalog.errorTitle': 'Die Teilekataloge in data/ konnten nicht geladen werden:',
+
+  'dialog.ok': 'OK',
+  'dialog.cancel': 'Abbrechen',
+
+  'export.title': 'Export MVR',
+  'export.unverified': '{count} Teile nutzen Katalogdaten, die noch nicht gegen den Hersteller geprüft sind:',
+  'export.allVerified': 'Alle Teile nutzen geprüfte Katalogdaten.',
+  'export.convention': 'Achsen in den .glb-Dateien (Spike S1 – bis klar ist, was die grandMA3 erwartet)',
+  'export.conventionA': 'A: Millimeter, Z oben (wie MVR)',
+  'export.conventionB': 'B: Meter, Y oben (glTF-Norm)',
+  'export.export': 'Exportieren',
+
+  'safety.title': 'Sicherheit',
+  'safety.long':
+    'Dieses Programm rechnet keine Statik und keine Lasten.\n\n' +
+    'Gewichte sind Richtwerte zum Planen. Als „nicht geprüft“ markierte Katalogdaten ' +
+    'wurden noch nicht mit den Unterlagen des Herstellers abgeglichen.\n\n' +
+    'Jede Konstruktion braucht die Herstellerangaben und Belastungstabellen und muss von einer sachkundigen Person geprüft werden.\n\n' +
+    'Die Software wird ohne jede Gewährleistung bereitgestellt (LGPL-2.1-or-later).',
+  'safety.short':
+    'Keine Statik, keine Lastberechnung. Gewichte sind Richtwerte. Jede Konstruktion mit den Belastungstabellen des Herstellers prüfen.',
+
+  'help.keys':
+    'Teil ziehen: verschieben · linke Maus auf leerer Fläche: Ansicht drehen · rechte Maus: verschieben · Rad: Zoom · ' +
+    'R drehen · K kippen · T rollen · Entf löschen · Strg+Z rückgängig · Strg+Y wiederholen · F alles zeigen',
+
+  'bom.title': 'Stückliste',
+  'bom.project': 'Projekt',
+  'bom.date': 'Datum',
+  'bom.articleNo': 'Artikelnummer',
+  'bom.description': 'Bezeichnung',
+  'bom.qty': 'Anzahl',
+  'bom.unitWeight': 'Einzelgewicht (kg)',
+  'bom.totalWeight': 'Gesamtgewicht (kg)',
+  'bom.verified': 'Daten geprüft',
+  'bom.yes': 'ja',
+  'bom.no': 'nein',
+  'bom.unknown': 'unbekannt',
+  'bom.sum': 'Summe (nur bekannte Gewichte)',
+  'bom.missingWeights': '{count} Teile haben im Katalog kein Gewicht – die Summe ist zu niedrig.',
+  'bom.straight': '{manufacturer} {system} Gerade {length} m',
+
+  'menu.file': 'Datei',
+  'menu.quit': 'Beenden',
+  'menu.edit': 'Bearbeiten',
+  'menu.cut': 'Ausschneiden',
+  'menu.copy': 'Kopieren',
+  'menu.paste': 'Einfügen',
+  'menu.selectAll': 'Alles auswählen',
+  'menu.view': 'Ansicht',
+  'menu.reload': 'Neu laden',
+  'menu.devTools': 'Entwicklerwerkzeuge',
+  'menu.fullscreen': 'Vollbild',
+
+  'file.project': 'StageForge-Projekt',
+  'file.mvr': 'My Virtual Rig',
+  'file.csv': 'CSV-Tabelle'
+}
+
+export type Lang = 'en' | 'de'
+export type Params = Record<string, string | number>
+
+/** A message that core code hands to the UI, translated there. */
+export interface Notice {
+  key: MessageKey
+  params?: Params
+}
+
+export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, de }
+
+let lang: Lang = 'en'
+
+export function detectLanguage(locale: string): Lang {
+  return locale.toLowerCase().startsWith('de') ? 'de' : 'en'
+}
+
+export function setLanguage(l: Lang): void {
+  lang = l
+}
+
+export function getLanguage(): Lang {
+  return lang
+}
+
+export function t(key: MessageKey, params?: Params): string {
+  const text = dictionaries[lang][key]
+  if (!params) return text
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m))
+}
+
+/** Number in the current language (decimal comma in German). */
+export function formatNumber(n: number, maxDigits = 2): string {
+  return new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', {
+    maximumFractionDigits: maxDigits,
+    useGrouping: false
+  }).format(n)
+}

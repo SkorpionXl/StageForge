@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stageforge/platform.schema.json",
+  "title": "Stage platform catalogue",
+  "description": "One file per platform manufacturer in data/platforms/. Units: mm and kg. Unknown values are null. The manufacturer 'Generic' has no sources; all others need sources and per-part source/verified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manufacturer", "description", "parts"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manufacturer": {"type": "string", "minLength": 1},
+    "description": {"type": "string"},
+    "verification": {"type": "string"},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "series": {"type": "object", "additionalProperties": {"type": "object"}},
+    "defaults": {"type": "object"},
+    "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}}
+  },
+  "if": {"properties": {"manufacturer": {"const": "Generic"}}},
+  "then": {},
+  "else": {
+    "required": ["sources", "verification"],
+    "properties": {"parts": {"items": {"required": ["source", "verified"]}}}
+  },
+  "$defs": {
+    "mm_or_null": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "url"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string"},
+        "url": {"type": "string", "pattern": "^https?://"}
+      }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "width_mm", "depth_mm", "weight_kg"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"const": "platform"},
+        "series": {"type": "string"},
+        "width_mm": {"$ref": "#/$defs/mm_or_null"},
+        "depth_mm": {"$ref": "#/$defs/mm_or_null"},
+        "weight_kg": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "use": {"enum": ["indoor", "outdoor"]},
+        "source": {"type": "string", "minLength": 1},
+        "verified": {"type": "boolean"},
+        "conflict": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}

@@ -1,12 +1,12 @@
-// Straight truss geometry as tube segments, ported from
-// freecad/StageWB/geometry/truss.py. Units mm, Z up.
-// Local system: truss runs along +X from x=0 to x=length, section centred on X.
-// Chords come from the catalogue profile. The lacing is SCHEMATIC (45° zigzag),
-// because real brace positions are not in the catalogue.
+// Straight truss geometry as tube segments (ported from the FreeCAD addon). Units mm, Z up.
+// Local system: the truss runs along +X from x = 0 to x = length, the section is centred on X.
+//   ladder (F32): chords above each other (Z) · triangle (F33): two chords at the bottom, apex up
+//   square (F34): chords at the corners
+// Chords come from the catalogue profile. The lacing is SCHEMATIC (45° zigzag plus end frames),
+// because real brace positions are not in the catalogue yet. Wall thickness is ignored.
 
 import type { TrussProfile } from './catalog'
-
-export type Vec3 = [number, number, number]
+import { clean, type Vec3 } from './math'
 
 export interface Tube {
   start: Vec3
@@ -14,6 +14,7 @@ export interface Tube {
   diameter: number
 }
 
+/** (y, z) of every chord in the cross-section, ordered around the profile. */
 export function chordPositions(p: TrussProfile): [number, number][] {
   const h = p.chord_spacing_mm / 2
   switch (p.type) {
@@ -30,6 +31,26 @@ export function chordPositions(p: TrussProfile): [number, number][] {
   }
 }
 
+/** Allowed roll step around the truss axis (SPEC 4.1): 120° for triangle truss, else 90°. */
+export function rollStep(p: TrussProfile): number {
+  return p.type === 'triangle' ? 120 : 90
+}
+
+export function rollSteps(p: TrussProfile): number[] {
+  const step = rollStep(p)
+  const out: number[] = []
+  for (let a = 0; a < 360; a += step) out.push(a)
+  return out
+}
+
+/** Height of the truss axis when the truss lies flat on the floor with the given roll. */
+export function floorAxisHeight(p: TrussProfile, rollDeg: number): number {
+  const a = (rollDeg * Math.PI) / 180
+  let minZ = Infinity
+  for (const [y, z] of chordPositions(p)) minZ = Math.min(minZ, y * Math.sin(a) + z * Math.cos(a))
+  return clean(-minZ + p.chord_diameter_mm / 2)
+}
+
 export function straightTubes(p: TrussProfile, length: number): Tube[] {
   if (!(length > 0)) throw new Error('length must be > 0')
   const chords = chordPositions(p)
@@ -41,6 +62,7 @@ export function straightTubes(p: TrussProfile, length: number): Tube[] {
   const bd = p.brace_diameter_mm
   if (!bd || chords.length < 2) return tubes
 
+  // braces start one chord diameter in from each end (schematic)
   const x0 = p.chord_diameter_mm
   const x1 = length - p.chord_diameter_mm
   if (x1 <= x0) return tubes
