@@ -1,96 +1,182 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+// Electron main process: window, menu, file dialogs, catalogues, settings.
+// `electron . --smoke` runs a scripted check in a hidden window (see renderer/src/smoke.ts).
+
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
+import { rmSync } from 'fs'
 import { mkdir, readFile, writeFile } from 'fs/promises'
-import { join, resolve } from 'path'
+import { basename, join, resolve } from 'path'
+import type { OpenedFile } from '../core/api'
+import { detectLanguage, setLanguage, t, type MessageKey } from '../core/i18n'
+import { loadCatalogs } from './catalogs'
+import { readSettings, writeSettings } from './settings'
 
-// Catalogue data lives in the repository's data/ folder, next to app/.
-const DATA_DIR = resolve(app.getAppPath(), '..', 'data')
-
-// `electron . --smoke`: hidden window, scripted test run, results in smoke-out/
 const SMOKE = process.argv.includes('--smoke')
-const SMOKE_DIR = resolve(app.getAppPath(), 'smoke-out')
+const SMOKE_DIR = resolve(
+  process.env.STAGEFORGE_SMOKE_DIR ?? (app.isPackaged ? 'smoke-out' : join(app.getAppPath(), 'smoke-out'))
+)
+const DATA_DIR = app.isPackaged ? join(process.resourcesPath, 'data') : resolve(app.getAppPath(), '..', 'data')
+
+// smoke runs start clean and never touch the real user settings
+if (SMOKE) {
+  rmSync(SMOKE_DIR, { recursive: true, force: true })
+  app.setPath('userData', join(SMOKE_DIR, 'userData'))
+}
 
 let win: BrowserWindow | null = null
+/** Paths the user picked in a dialog (or opened) – the renderer may only write to these directly. */
+const knownPaths = new Set<string>()
 
 function createWindow(): void {
-  win = new BrowserWindow({
+  const w = new BrowserWindow({
     width: 1400,
     height: 900,
-    show: !SMOKE,
-    title: 'StageForge – prototype',
+    show: false,
+    backgroundColor: '#1e2227',
+    title: 'StageForge',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
       offscreen: SMOKE
     }
   })
-  if (process.env.ELECTRON_RENDERER_URL) {
-    win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
-  if (SMOKE) win.webContents.once('did-finish-load', () => void runSmoke())
+  win = w
+  w.once('ready-to-show', () => {
+    if (!SMOKE) w.show()
+  })
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  w.webContents.on('will-navigate', (e) => e.preventDefault())
+  if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(process.env.ELECTRON_RENDERER_URL)
+  else void w.loadFile(join(__dirname, '../renderer/index.html'))
+  if (SMOKE) w.webContents.once('did-finish-load', () => void runSmoke(w))
 }
 
-ipcMain.handle('catalog:load', async (_e, system: string) => {
-  if (!/^[a-z0-9_]+$/.test(system)) throw new Error('invalid catalogue name')
-  const text = await readFile(join(DATA_DIR, 'trusses', `${system}.json`), 'utf-8')
-  return JSON.parse(text)
-})
+function buildMenu(): void {
+  const label = (key: MessageKey): string => t(key)
+  const dev = !app.isPackaged
+  const template: MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+    { label: label('menu.file'), submenu: [{ role: 'quit', label: label('menu.quit') }] },
+    {
+      // no undo/redo roles here: Ctrl+Z / Ctrl+Y belong to the app's own history
+      label: label('menu.edit'),
+      submenu: [
+        { role: 'cut', label: label('menu.cut') },
+        { role: 'copy', label: label('menu.copy') },
+        { role: 'paste', label: label('menu.paste') },
+        { role: 'selectAll', label: label('menu.selectAll') }
+      ]
+    },
+    {
+      label: label('menu.view'),
+      submenu: [
+        ...(dev
+          ? [
+              { role: 'reload' as const, label: label('menu.reload') },
+              { role: 'toggleDevTools' as const, label: label('menu.devTools') }
+            ]
+          : []),
+        { role: 'togglefullscreen', label: label('menu.fullscreen') }
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
 
-async function askSavePath(name: string, ext: string, label: string): Promise<string | null> {
+async function askSavePath(name: string, ext: string, filterKey: MessageKey): Promise<string | null> {
   if (SMOKE) {
     await mkdir(SMOKE_DIR, { recursive: true })
-    return join(SMOKE_DIR, `${name}.${ext}`)
+    return join(SMOKE_DIR, name)
   }
-  const r = await dialog.showSaveDialog(win!, {
-    defaultPath: `${name}.${ext}`,
-    filters: [{ name: label, extensions: [ext] }]
+  if (!win) return null
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: name,
+    filters: [{ name: t(filterKey), extensions: [ext] }]
   })
-  return r.canceled || !r.filePath ? null : r.filePath
+  if (r.canceled || !r.filePath) return null
+  const path = r.filePath.endsWith(`.${ext}`) ? r.filePath : `${r.filePath}.${ext}`
+  knownPaths.add(path)
+  return path
 }
 
-ipcMain.handle('project:save', async (_e, text: string) => {
-  const path = await askSavePath('project', 'json', 'StageForge project')
-  if (path) await writeFile(path, text, 'utf-8')
-  return path
-})
+const isString = (v: unknown): v is string => typeof v === 'string'
 
-ipcMain.handle('project:open', async () => {
-  let path: string
-  if (SMOKE) {
-    path = join(SMOKE_DIR, 'project.json')
-  } else {
-    const r = await dialog.showOpenDialog(win!, {
-      properties: ['openFile'],
-      filters: [{ name: 'StageForge project', extensions: ['json'] }]
-    })
-    if (r.canceled || !r.filePaths[0]) return null
-    path = r.filePaths[0]
-  }
-  return { path, text: await readFile(path, 'utf-8') }
-})
+function registerIpc(): void {
+  ipcMain.handle('app:version', () => app.getVersion())
+  ipcMain.handle('app:locale', () => app.getLocale())
+  ipcMain.handle('catalogs:load', () => loadCatalogs(DATA_DIR))
+  ipcMain.handle('settings:get', () => readSettings(app.getPath('userData')))
+  ipcMain.handle('settings:set', (_e, patch: unknown) => {
+    const p = typeof patch === 'object' && patch !== null ? (patch as { safetyNoticeShown?: unknown }) : {}
+    return writeSettings(app.getPath('userData'), { safetyNoticeShown: p.safetyNoticeShown === true })
+  })
 
-ipcMain.handle('mvr:save', async (_e, data: Uint8Array) => {
-  const path = await askSavePath('rig', 'mvr', 'My Virtual Rig')
-  if (path) await writeFile(path, Buffer.from(data))
-  return path
-})
+  ipcMain.handle('project:save', async (_e, text: unknown, path: unknown) => {
+    if (!isString(text)) throw new Error('invalid project text')
+    const target =
+      isString(path) && knownPaths.has(path) ? path : await askSavePath('project.json', 'json', 'file.project')
+    if (target) await writeFile(target, text, 'utf-8')
+    return target
+  })
 
-async function runSmoke(): Promise<void> {
-  let code = 0
+  ipcMain.handle('project:open', async (): Promise<OpenedFile | null> => {
+    let path: string
+    if (SMOKE) {
+      path = join(SMOKE_DIR, 'project.json')
+    } else {
+      if (!win) return null
+      const r = await dialog.showOpenDialog(win, {
+        properties: ['openFile'],
+        filters: [{ name: t('file.project'), extensions: ['json'] }]
+      })
+      const first = r.filePaths[0]
+      if (r.canceled || !first) return null
+      path = first
+    }
+    knownPaths.add(path)
+    return { path, text: await readFile(path, 'utf-8') }
+  })
+
+  ipcMain.handle('mvr:save', async (_e, data: unknown, name: unknown) => {
+    if (!(data instanceof Uint8Array)) throw new Error('invalid MVR data')
+    const path = await askSavePath(isString(name) ? basename(name) : 'rig.mvr', 'mvr', 'file.mvr')
+    if (path) await writeFile(path, data)
+    return path
+  })
+
+  ipcMain.handle('csv:save', async (_e, text: unknown, name: unknown) => {
+    if (!isString(text)) throw new Error('invalid CSV text')
+    const path = await askSavePath(isString(name) ? basename(name) : 'parts.csv', 'csv', 'file.csv')
+    if (path) await writeFile(path, text, 'utf-8')
+    return path
+  })
+}
+
+async function runSmoke(w: BrowserWindow): Promise<void> {
+  let code = 1
   try {
-    const result = await win!.webContents.executeJavaScript('window.__smoke()')
+    const result: unknown = await w.webContents.executeJavaScript('window.__smoke()')
     await mkdir(SMOKE_DIR, { recursive: true })
     await writeFile(join(SMOKE_DIR, 'result.json'), JSON.stringify(result, null, 2))
-    const image = await win!.webContents.capturePage()
+    const image = await w.webContents.capturePage()
     await writeFile(join(SMOKE_DIR, 'screenshot.png'), image.toPNG())
-    console.log('SMOKE', JSON.stringify(result))
-    if (!result.ok) code = 1
+    process.stdout.write(`SMOKE ${JSON.stringify(result)}\n`)
+    if (typeof result === 'object' && result !== null && (result as { ok?: unknown }).ok === true) code = 0
   } catch (e) {
     console.error('SMOKE FAILED', e)
-    code = 1
   }
   app.exit(code)
 }
 
-app.whenReady().then(createWindow)
+void app.whenReady().then(() => {
+  setLanguage(detectLanguage(app.getLocale()))
+  buildMenu()
+  registerIpc()
+  createWindow()
+})
+
 app.on('window-all-closed', () => app.quit())
