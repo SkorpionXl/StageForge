@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    />
+    <title>StageForge – Prototyp</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <h1>StageForge <small>Prototyp</small></h1>
+
+      <section>
+        <h2 id="catalog-title">Katalog</h2>
+        <div id="parts"></div>
+      </section>
+
+      <section id="selection" hidden>
+        <h2>Auswahl</h2>
+        <div id="sel-info"></div>
+        <label>Höhe Achse (mm) <input id="sel-height" type="number" step="100" /></label>
+        <div class="row">
+          <button id="btn-yaw" title="R">Drehen 90°</button>
+          <button id="btn-roll" title="T">Rollen 90°</button>
+        </div>
+        <button id="btn-delete" class="danger" title="Entf">Löschen</button>
+      </section>
+
+      <section>
+        <h2>Projekt</h2>
+        <div class="row">
+          <button id="btn-open">Öffnen</button>
+          <button id="btn-save">Speichern</button>
+        </div>
+        <label>
+          .glb-Achsen (Spike S1)
+          <select id="glb-convention">
+            <option value="B">B: m, Y oben (glTF-Norm)</option>
+            <option value="A">A: mm, Z oben (wie MVR)</option>
+          </select>
+        </label>
+        <button id="btn-mvr" class="primary">Export MVR</button>
+      </section>
+
+      <p id="status"></p>
+      <p class="notice">
+        Keine Statik, keine Lastberechnung. Gewichte sind Richtwerte. Jede Konstruktion mit den
+        Belastungstabellen des Herstellers prüfen.
+      </p>
+      <p class="help">Ziehen: Teil verschieben · Rechte Maus/Scroll: Kamera · R: drehen · T: rollen · Entf: löschen</p>
+    </aside>
+    <main id="viewport"></main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
