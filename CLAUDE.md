@@ -63,19 +63,21 @@ Bis 24.11.2026 war das Projekt ein FreeCAD-Addon. Das liegt eingefroren in `arch
 - MVR-Spike: `.venv/bin/python spikes/mvr_axis_test.py` (im Repo-Root)
 
 ## Stand (25.11.2026)
-- Fertig: SPEC, Datenkataloge (unverifiziert), Electron-Prototyp, Umstellung (FreeCAD → `archive/freecad/`)
-- Offen: Spikes S1 (Ben: MA-Import A/B), S4, S5, S6
+- Fertig: SPEC, Datenkataloge (unverifiziert), Umstellung (FreeCAD → `archive/freecad/`), Grundgerüst der App, Etappe 4 (MVR-Export, Abnahme in der MA offen), Etappe 5 (Anschlusspunkte + Einrasten, auch senkrecht), Etappe 9 (Stückliste CSV)
+- Geprüft: `npm run check` (61 Unit-Tests), `npm run smoke` (31 Prüfungen, auch im Dev-Modus und in der gepackten App), `npm run dist:linux` baut ein AppImage
+- Offen: S1 (Ben: MA-Import A/B), S4 (Ecken-Geometrie), S5 (Bütec-Höhe), S6 (Gewichte)
+- Noch nicht da: Kopieren/Einfügen (Kopien brauchen neue UUID), App-Icon, Windows/macOS-Installer ungetestet
 
 ## Etappen bis v0.1
 1. ~~Gerüst~~ · 2. ~~Katalog-Loader~~ · 3. ~~Gerade Traverse~~ – als FreeCAD-Addon erledigt, archiviert
-- **B Grundgerüst** der App: Tooling, `src/core/`, Undo/Redo, alle Kataloge mit Schema-Prüfung, i18n, Sicherheitshinweis
-4. **MVR-Export** Traversen, Export-Dialog. Ben importiert in grandMA3 onPC (Abnahme gegen Spike S1).
-5. Anschlusspunkte + Einrasten (auch senkrecht für Türme).
+- ~~**B Grundgerüst** der App: Tooling, `src/core/`, Undo/Redo, alle Kataloge mit Schema-Prüfung, i18n, Sicherheitshinweis~~
+4. ~~**MVR-Export** Traversen, Export-Dialog~~ – Ben importiert in grandMA3 onPC (Abnahme gegen Spike S1).
+5. ~~Anschlusspunkte + Einrasten (auch senkrecht für Türme).~~
 6. Ecken/T-Stücke/Kreuze/Bodenplatten (braucht S4).
-7. Podeste (generisch, dann Bütec – Bütec braucht S5).
-8. Lampen mit GDTF, Patch-Prüfung, Fixture-Export.
-9. Stückliste CSV.
-10. Übersetzung vollständig, README, Abnahmetest aus SPEC Kapitel 8, Installer für Windows/macOS/Linux.
+7. Podeste (generisch geht sofort, Bütec braucht S5).
+8. Lampen mit GDTF, Patch-Prüfung, Fixture-Export (braucht eine GDTF-Datei von Ben).
+9. ~~Stückliste CSV.~~
+10. Übersetzung vollständig, README, Abnahmetest aus SPEC Kapitel 8, Installer für Windows/macOS/Linux, App-Icon.
 
 ## Quellen
 - MVR-Spec 1.6: https://github.com/mvrdevelopment/spec/blob/main/mvr-spec.md

@@ -47,6 +47,9 @@ async function start(): Promise<SmokeContext | null> {
     dragEnd: () => app.endDrag()
   })
   const ui = new Ui(app, view)
+  window.addEventListener('beforeunload', (e) => {
+    if (app.history.dirty) e.preventDefault() // main process asks before closing
+  })
 
   const settings = await api.getSettings()
   const notice = settings.safetyNoticeShown

@@ -50,6 +50,17 @@ function createWindow(): void {
     return { action: 'deny' }
   })
   w.webContents.on('will-navigate', (e) => e.preventDefault())
+  // the page blocks closing while there are unsaved changes – ask the user
+  w.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(w, {
+      type: 'question',
+      buttons: [t('dialog.discard'), t('dialog.cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      message: t('status.discard')
+    })
+    if (choice === 0) e.preventDefault() // ignore the block and close
+  })
   if (process.env.ELECTRON_RENDERER_URL) void w.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void w.loadFile(join(__dirname, '../renderer/index.html'))
   if (SMOKE) w.webContents.once('did-finish-load', () => void runSmoke(w))

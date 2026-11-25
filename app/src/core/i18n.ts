@@ -66,6 +66,7 @@ const en = {
 
   'dialog.ok': 'OK',
   'dialog.cancel': 'Cancel',
+  'dialog.discard': 'Discard changes',
 
   'export.title': 'Export MVR',
   'export.unverified': '{count} parts use catalogue data that has not been checked against the manufacturer yet:',
@@ -189,6 +190,7 @@ const de: Record<MessageKey, string> = {
 
   'dialog.ok': 'OK',
   'dialog.cancel': 'Abbrechen',
+  'dialog.discard': 'Änderungen verwerfen',
 
   'export.title': 'Export MVR',
   'export.unverified': '{count} Teile nutzen Katalogdaten, die noch nicht gegen den Hersteller geprüft sind:',
