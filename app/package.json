@@ -1,28 +1,41 @@
 {
-  "name": "stageforge-desktop-prototype",
-  "version": "0.0.1",
+  "name": "stageforge",
+  "productName": "StageForge",
+  "version": "0.1.0-dev",
   "private": true,
-  "description": "Prototype: plan F34 truss and export MVR (Electron + TypeScript + Three.js)",
+  "description": "Plan trusses, stage platforms and fixtures and export MVR for grandMA3",
   "license": "LGPL-2.1-or-later",
+  "author": "Ben",
+  "homepage": "https://github.com/SkorpionXl/StageForge",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
     "test": "vitest run",
-    "smoke": "electron-vite build && electron . --smoke"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "smoke": "electron-vite build && electron . --smoke",
+    "dist:linux": "electron-vite build && electron-builder --linux",
+    "dist:win": "electron-vite build && electron-builder --win",
+    "dist:mac": "electron-vite build && electron-builder --mac"
   },
   "dependencies": {
-    "jszip": "3.10.1",
-    "three": "0.170.0"
+    "ajv": "8.17.1"
   },
   "devDependencies": {
+    "@eslint/js": "9.15.0",
     "@types/node": "22.9.0",
     "@types/three": "0.170.0",
     "electron": "33.2.1",
+    "electron-builder": "25.1.8",
     "electron-vite": "2.3.0",
+    "eslint": "9.15.0",
+    "jszip": "3.10.1",
+    "three": "0.170.0",
     "typescript": "5.6.3",
+    "typescript-eslint": "8.15.0",
     "vite": "5.4.11",
     "vitest": "2.1.5"
   }

@@ -1,0 +1,28 @@
+# Installers: npm run dist:linux | dist:win | dist:mac (each on its own OS works best)
+appId: io.github.skorpionxl.stageforge
+productName: StageForge
+copyright: Copyright © 2026 Ben – LGPL-2.1-or-later
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  # part catalogues, read at runtime from <resources>/data
+  - from: ../data
+    to: data
+    filter:
+      - '**/*.json'
+  - from: ../LICENSE
+    to: LICENSE
+asar: true
+linux:
+  target: AppImage
+  category: Graphics
+  artifactName: StageForge-${version}-${arch}.AppImage
+win:
+  target: nsis
+  artifactName: StageForge-${version}-setup.${ext}
+mac:
+  target: dmg
+  category: public.app-category.graphics-design
