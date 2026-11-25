@@ -1,58 +1,70 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
     />
-    <title>StageForge – Prototyp</title>
-    <link rel="stylesheet" href="./src/style.css" />
+    <title>StageForge</title>
   </head>
   <body>
-    <aside id="sidebar">
-      <h1>StageForge <small>Prototyp</small></h1>
+    <header id="toolbar">
+      <button id="btn-new" data-i18n="toolbar.new"></button>
+      <button id="btn-open" data-i18n="toolbar.open"></button>
+      <button id="btn-save" data-i18n="toolbar.save"></button>
+      <button id="btn-save-as" data-i18n="toolbar.saveAs"></button>
+      <span class="sep"></span>
+      <button id="btn-undo" data-i18n="toolbar.undo"></button>
+      <button id="btn-redo" data-i18n="toolbar.redo"></button>
+      <button id="btn-fit" data-i18n="toolbar.fit"></button>
+      <span class="grow"></span>
+      <button id="btn-bom" data-i18n="toolbar.exportBom"></button>
+      <button id="btn-mvr" class="primary" data-i18n="toolbar.exportMvr"></button>
+    </header>
 
-      <section>
-        <h2 id="catalog-title">Katalog</h2>
-        <div id="parts"></div>
-      </section>
-
-      <section id="selection" hidden>
-        <h2>Auswahl</h2>
-        <div id="sel-info"></div>
-        <label>Höhe Achse (mm) <input id="sel-height" type="number" step="100" /></label>
-        <div class="row">
-          <button id="btn-yaw" title="R">Drehen 90°</button>
-          <button id="btn-roll" title="T">Rollen 90°</button>
-        </div>
-        <button id="btn-delete" class="danger" title="Entf">Löschen</button>
-      </section>
-
-      <section>
-        <h2>Projekt</h2>
-        <div class="row">
-          <button id="btn-open">Öffnen</button>
-          <button id="btn-save">Speichern</button>
-        </div>
+    <div id="body">
+      <aside id="library" class="panel">
+        <h2 data-i18n="library.title"></h2>
         <label>
-          .glb-Achsen (Spike S1)
-          <select id="glb-convention">
-            <option value="B">B: m, Y oben (glTF-Norm)</option>
-            <option value="A">A: mm, Z oben (wie MVR)</option>
-          </select>
+          <span data-i18n="library.system"></span>
+          <select id="system"></select>
         </label>
-        <button id="btn-mvr" class="primary">Export MVR</button>
-      </section>
+        <p class="hint" data-i18n="library.hint"></p>
+        <div id="parts"></div>
+      </aside>
 
-      <p id="status"></p>
-      <p class="notice">
-        Keine Statik, keine Lastberechnung. Gewichte sind Richtwerte. Jede Konstruktion mit den
-        Belastungstabellen des Herstellers prüfen.
-      </p>
-      <p class="help">Ziehen: Teil verschieben · Rechte Maus/Scroll: Kamera · R: drehen · T: rollen · Entf: löschen</p>
-    </aside>
-    <main id="viewport"></main>
+      <main id="viewport">
+        <div id="overlay" hidden></div>
+      </main>
+
+      <aside id="inspector" class="panel">
+        <h2 data-i18n="sel.title"></h2>
+        <p id="sel-empty" class="hint" data-i18n="sel.none"></p>
+        <div id="sel-form" hidden>
+          <p id="sel-info"></p>
+          <label><span data-i18n="sel.name"></span><input id="f-name" type="text" /></label>
+          <label>
+            <span data-i18n="sel.position"></span>
+            <input id="f-position" type="text" data-i18n-placeholder="sel.positionHint" />
+          </label>
+          <label><span data-i18n="sel.x"></span><input id="f-x" type="number" step="100" /></label>
+          <label><span data-i18n="sel.y"></span><input id="f-y" type="number" step="100" /></label>
+          <label><span data-i18n="sel.z"></span><input id="f-z" type="number" step="100" /></label>
+          <div class="row">
+            <button id="btn-turn" title="R" data-i18n="sel.turn"></button>
+            <button id="btn-tilt" title="K" data-i18n="sel.tilt"></button>
+            <button id="btn-roll" title="T"></button>
+          </div>
+          <button id="btn-delete" class="danger" title="Del" data-i18n="sel.delete"></button>
+        </div>
+        <p class="notice" data-i18n="safety.short"></p>
+        <p class="help" data-i18n="help.keys"></p>
+      </aside>
+    </div>
+
+    <footer id="status"></footer>
+    <dialog id="dialog"></dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
