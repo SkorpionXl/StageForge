@@ -1,6 +1,6 @@
 # Pflichtenheft – StageForge (Desktop-App)
 
-Stand: 25.11.2026 · Version des Dokuments: 0.3 · Autor: Ben
+Stand: 30.11.2026 · Version des Dokuments: 0.4 · Autor: Ben
 
 ## 1. Ziel
 
@@ -57,7 +57,10 @@ Rig zeichnen → Stückliste → MVR in die MA.
 - Felder: FixtureID, Universe, Adresse, Name, Position, Layer
 - An Traverse hängen (Lampe rastet auf Gurtrohr) oder frei stehend
 - Darstellung in der App: einfache Platzhalter-Box in der Größe aus der GDTF – das echte 3D-Modell zeigt die MA aus der GDTF
-- Patch-Kollisionen werden gemeldet (gleiche Adresse doppelt, Bereich überschreitet 512)
+- Patch-Kollisionen werden gemeldet (gleiche Adresse doppelt, Bereich überschreitet 512, FixtureID doppelt)
+- Neue Lampe bekommt die nächste FixtureID und die nächste freie Adresse; gepatcht wird DMX-Break 1 (Modes mit mehreren Breaks werden gemeldet)
+- Kanalzahl je Mode aus der GDTF, auch bei Segment-Modes (GeometryReference/Break)
+- Die benutzten GDTF-Dateien werden in die Projektdatei eingebettet, damit ein Projekt eine einzige Datei bleibt
 
 ### 4.4 Export
 - **MVR 1.6** (DIN SPEC 15801) mit
@@ -103,7 +106,7 @@ Gespeichert wird nur, was der Nutzer festlegt. Maße und Gewichte kommen beim Ö
 |---|---|
 | `PlacedTruss` | uuid, catalogId, x, y, z (Anfang der Achse, mm), yaw, pitch, roll, name, position |
 | `PlacedPlatform` | uuid, catalogId, name, x, y (Mitte), height (Oberkante), yaw (90°-Schritte), width/depth (nur bei freiem Maß) |
-| `PlacedFixture` | uuid, gdtfFile, mode, fixtureId, universe, address, name, x, y, z, yaw, layer |
+| `PlacedFixture` | uuid, fixtureType (GDTF-Dateiname), mode, fixtureId, universe, address (leer = ungepatcht), name, position, layer, x, y, z (Aufhängepunkt), yaw, mount (hängend/stehend) |
 | `Layer` | uuid, name – wird zu MVR-Layer |
 
 Jedes Objekt bekommt beim Anlegen eine feste UUID, damit ein späterer Re-Export in der MA dieselben Objekte trifft. Kopien bekommen eine neue UUID.
@@ -114,11 +117,13 @@ Jedes Objekt bekommt beim Anlegen eine feste UUID, damit ein späterer Re-Export
 |---|---|---|
 | PlacedTruss | `Truss` | `Geometry3D` → `.glb` (gleiche Teile per `Symdef`/`Symbol` nur einmal im Archiv) |
 | PlacedPlatform | `SceneObject` | `Geometry3D` → `.glb` |
-| PlacedFixture | `Fixture` | aus GDTF (kein eigenes Mesh) |
+| PlacedFixture | `Fixture` mit GDTFSpec, GDTFMode, FixtureID, FixtureIDNumeric, UnitNumber, Addresses | aus GDTF (kein eigenes Mesh, GDTF-Datei liegt im Archiv) |
 | Layer | `Layer` | – |
 | Position-Feld | `AUXData/Position` | – |
 
 Koordinaten: Die App arbeitet intern in mm, Z oben – genau wie MVR (auch die Three.js-Szene). Die Lage geht 1:1 in den `Matrix`-Knoten (u, v, w, o), Drehung = Rz(yaw)·Ry(pitch)·Rx(roll). Umrechnung für `.glb` nur in `app/src/renderer/src/gltf.ts`.
+
+Lampen: GDTF zeichnet Geräte hängend (Nullpunkt = Mitte Grundplatte, Körper nach unten). Hängend = Matrix ohne Drehung, stehend = um 180° um X gedreht. Adresse im MVR: `<Address break="0">` mit absoluter Adresse (Universe − 1) · 512 + Adresse.
 
 ## 8. Abnahmetest v0.1
 

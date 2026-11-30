@@ -57,16 +57,18 @@ Bis 24.11.2026 war das Projekt ein FreeCAD-Addon. Das liegt eingefroren in `arch
 - Abhängigkeiten: `npm install`
 - App starten: `npm run dev`
 - Alles prüfen: `npm run check`
-- Nur Tests: `npm test`
+- Nur Tests: `npm test` (mit echten GDTF-Dateien: `STAGEFORGE_GDTF_DIR=<Ordner> npm test`)
 - Smoke-Test: `npm run smoke` (baut, startet unsichtbar, spielt einen Ablauf durch, schreibt `app/smoke-out/`)
 - Linux-Installer: `npm run dist:linux` (AppImage in `app/dist/`)
 - MVR-Spike: `.venv/bin/python spikes/mvr_axis_test.py` (im Repo-Root)
 
 ## Stand (30.11.2026)
-- Fertig: SPEC, Datenkataloge (unverifiziert), Umstellung (FreeCAD → `archive/freecad/`), Grundgerüst der App, Etappe 4 (MVR-Export, Abnahme in der MA offen), Etappe 5 (Anschlusspunkte + Einrasten, auch senkrecht), Etappe 7 (Podeste generisch + Bütec), Etappe 9 (Stückliste CSV)
-- Geprüft: `npm run check` (78 Unit-Tests), `npm run smoke` (48 Prüfungen), `npm run dist:linux` baut ein AppImage
-- Offen: S1 (Ben: MA-Import A/B), S4 (Ecken-Geometrie), S5 (Bütec: Beinlänge → Oberkante; bis dahin Beine schematisch und nicht in der Stückliste), S6 (Gewichte)
-- Noch nicht da: Kopieren/Einfügen (Kopien brauchen neue UUID), App-Icon, Windows/macOS-Installer ungetestet
+- Fertig: SPEC, Datenkataloge (unverifiziert), Umstellung (FreeCAD → `archive/freecad/`), Grundgerüst der App, Etappe 4 (MVR-Export), Etappe 5 (Anschlusspunkte + Einrasten, auch senkrecht), Etappe 7 (Podeste generisch + Bütec), Etappe 8 (Lampen mit GDTF, Patch-Prüfung, Fixture-Export), Etappe 9 (Stückliste CSV)
+- Geprüft: `npm run check` (98 Unit-Tests), `npm run smoke` (60 Prüfungen), `npm run dist:linux` baut ein AppImage
+- GDTF-Leser zusätzlich gegen 19 echte GDTF-Dateien geprüft (Kanalzahlen = Mode-Namen): `STAGEFORGE_GDTF_DIR=<Ordner> npm test`
+- Offen: S1 + Lampen-Import in der MA (Ben), S4 (Ecken-Geometrie), S5 (Bütec: Beinlänge → Oberkante; bis dahin Beine schematisch und nicht in der Stückliste), S6 (Gewichte)
+- Noch nicht da: Kopieren/Einfügen (Kopien brauchen neue UUID), Fokuspunkte/Pan-Tilt, App-Icon, Windows/macOS-Installer ungetestet
+- GitHub: `main` und `Beta` = aktueller Stand (`git push origin desktop:main desktop:Beta`); der lokale Zweig `backup-before-email-rewrite` enthält die private E-Mail und darf nie gepusht werden
 - `docs/funktionen-gesamt.md` und `docs/scope-v0.2.md` sind Bens Sammlung (Spotlight-Funktionen, Scope-Ideen) – noch nicht mit der SPEC abgeglichen
 
 ## Etappen bis v0.1
@@ -76,7 +78,7 @@ Bis 24.11.2026 war das Projekt ein FreeCAD-Addon. Das liegt eingefroren in `arch
 5. ~~Anschlusspunkte + Einrasten (auch senkrecht für Türme).~~
 6. Ecken/T-Stücke/Kreuze/Bodenplatten (braucht S4).
 7. ~~Podeste (generisch + Bütec).~~ Beinlängen für Bütec in der Stückliste brauchen S5.
-8. Lampen mit GDTF, Patch-Prüfung, Fixture-Export (braucht eine GDTF-Datei von Ben).
+8. ~~Lampen mit GDTF, Patch-Prüfung, Fixture-Export.~~ Abnahme: Ben importiert in grandMA3 onPC.
 9. ~~Stückliste CSV.~~
 10. Übersetzung vollständig, README, Abnahmetest aus SPEC Kapitel 8, Installer für Windows/macOS/Linux, App-Icon.
 
