@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { straightParts, type Catalogs } from '../src/core/catalog'
-import { newTruss } from '../src/core/model'
+import { newPlatform, newTruss } from '../src/core/model'
 import { parseProject, ProjectError, serializeProject } from '../src/core/project'
 import { realCatalogs } from './helpers'
 
@@ -56,6 +56,20 @@ describe('project file', () => {
   it('snaps angles to the allowed steps', () => {
     const text = serializeProject({ items: [newTruss(F33, { yaw: 95, roll: 100 })] })
     expect(parseProject(text, c).doc.items[0]).toMatchObject({ yaw: 90, roll: 120 })
+  })
+
+  it('round-trips platforms, keeps custom sizes, raises too low heights', () => {
+    const items = [
+      newPlatform('GEN-2000x1000', { x: 1, y: 2, height: 800, yaw: 90, name: 'Stage left' }),
+      newPlatform('GEN-CUSTOM', { height: 400, width: 1500, depth: 750 })
+    ]
+    const back = parseProject(serializeProject({ items }), c)
+    expect(back.warnings).toEqual([])
+    expect(back.doc.items).toEqual(items)
+    const low = parseProject(serializeProject({ items: [newPlatform('GEN-1000x1000', { height: 5 })] }), c)
+    expect((low.doc.items[0] as { height: number }).height).toBeGreaterThan(5)
+    const noSize = parseProject(serializeProject({ items: [newPlatform('GEN-CUSTOM', { height: 400 })] }), c)
+    expect(noSize.warnings.map((w) => w.key)).toEqual(['project.unknownPart'])
   })
 
   it('rejects files it cannot read', () => {

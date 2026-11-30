@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bomCsv, buildBom } from '../src/core/bom'
 import { straightParts, type Catalogs } from '../src/core/catalog'
 import { setLanguage, t } from '../src/core/i18n'
-import { newTruss } from '../src/core/model'
+import { newPlatform, newTruss } from '../src/core/model'
 import { realCatalogs } from './helpers'
 
 let c: Catalogs
@@ -43,6 +43,29 @@ describe('buildBom', () => {
     const s = straightParts(c.trusses.F34)
     const bom = buildBom({ items: [newTruss(s[3].id), newTruss(s[0].id), newTruss(withWeight('F33').id)] }, c)
     expect(bom.rows.map((r) => r.articleNo)).toEqual([withWeight('F33').id, s[0].id, s[3].id])
+  })
+})
+
+describe('platforms in the parts list', () => {
+  it('after the trusses, custom sizes counted per size, Bütec weight, legs note', () => {
+    const buetec = c.platforms['Bütec'].parts.find((p) => p.weight_kg !== null)
+    if (!buetec || buetec.weight_kg === null) throw new Error('no Bütec weight in data')
+    const items = [
+      newPlatform('GEN-CUSTOM', { height: 400, width: 1500, depth: 750 }),
+      newPlatform('GEN-CUSTOM', { height: 800, width: 1500, depth: 750 }),
+      newPlatform('GEN-CUSTOM', { height: 400, width: 1000, depth: 500 }),
+      newPlatform(buetec.id, { height: 800 }),
+      newPlatform(buetec.id, { height: 600 }),
+      newTruss(withWeight('F34').id)
+    ]
+    const bom = buildBom({ items }, c)
+    expect(bom.rows[0].articleNo).toBe(withWeight('F34').id)
+    expect(bom.rows.filter((r) => r.articleNo === 'GEN-CUSTOM').map((r) => r.qty).sort()).toEqual([1, 2])
+    const b = bom.rows.find((r) => r.articleNo === buetec.id)
+    expect(b).toMatchObject({ qty: 2, unitWeight: buetec.weight_kg, verified: false })
+    expect(b?.description).toContain('2 × 1 m')
+    expect(bom.hasPlatforms).toBe(true)
+    expect(bomCsv(bom, 'P', 'D')).toContain(t('bom.legsMissing'))
   })
 })
 

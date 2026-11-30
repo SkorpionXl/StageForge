@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { straightParts, type Catalogs } from '../src/core/catalog'
-import { newTruss } from '../src/core/model'
+import { newPlatform, newTruss } from '../src/core/model'
 import { buildMvr, matrixText, sceneXml, stableUuid } from '../src/core/mvr'
 import { realCatalogs } from './helpers'
 
@@ -40,7 +40,7 @@ describe('scene xml', () => {
   it('one Symdef per part type, one Truss per item, stable layer', () => {
     const items = [newTruss(A), newTruss(A, { x: 2000 }), newTruss(B, { name: 'Back & "left"' })]
     const { xml, geometries } = sceneXml({ items }, c, '0.1.0')
-    expect(geometries).toEqual([A, B].sort())
+    expect(geometries.map((g) => g.key)).toEqual([A, B].sort())
     expect(xml.match(/<Symdef /g)).toHaveLength(2)
     expect(xml.match(/<Truss /g)).toHaveLength(3)
     expect(xml).toContain(`uuid="${items[0].uuid.toUpperCase()}"`)
@@ -59,12 +59,28 @@ describe('scene xml', () => {
   })
 })
 
+describe('platforms', () => {
+  it('SceneObject in the layer Stage, standing on the floor, one Symdef per size and height', () => {
+    const items = [
+      newPlatform('GEN-2000x1000', { x: 1000, y: 500, height: 800, yaw: 90 }),
+      newPlatform('GEN-2000x1000', { x: 3000, y: 500, height: 800 }),
+      newPlatform('GEN-2000x1000', { x: 5000, y: 500, height: 400 })
+    ]
+    const { xml, geometries } = sceneXml({ items }, c, 'x')
+    expect(xml.match(/<SceneObject /g)).toHaveLength(3)
+    expect(xml).toContain(`<Layer name="Stage" uuid="${stableUuid('layer', 'Stage')}">`)
+    expect(xml).not.toContain('<Layer name="Truss"')
+    expect(geometries.map((g) => g.key)).toEqual(['GEN-2000x1000_2000x1000_h400', 'GEN-2000x1000_2000x1000_h800'])
+    expect(xml).toContain('<Matrix>{0,1,0}{-1,0,0}{0,0,1}{1000,500,0}</Matrix>')
+  })
+})
+
 describe('archive', () => {
   it('contains the scene and one glb per part type at the root', async () => {
     const items = [newTruss(A), newTruss(A), newTruss(B)]
     const asked: string[] = []
-    const data = await buildMvr({ items }, c, async (id) => {
-      asked.push(id)
+    const data = await buildMvr({ items }, c, async (ref) => {
+      asked.push(ref.key)
       return new Uint8Array([1, 2, 3])
     }, 't')
     const zip = await JSZip.loadAsync(data)

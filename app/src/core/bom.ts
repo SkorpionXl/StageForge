@@ -2,9 +2,10 @@
 // CSV for spreadsheets: ";" as separator, UTF-8 with BOM (Excel), CRLF line ends,
 // numbers in the UI language (decimal comma in German). Safety notice in the header (SPEC 11).
 
-import { findPart, isUnverified, type Catalogs } from './catalog'
+import { findPart, isUnverified, type CatalogPart, type Catalog, type Catalogs } from './catalog'
 import { formatNumber, t } from './i18n'
-import type { SceneDoc } from './model'
+import type { Item, SceneDoc } from './model'
+import { resolvePlatform } from './platform'
 
 export interface BomRow {
   articleNo: string
@@ -24,42 +25,85 @@ export interface Bom {
   knownWeight: number
   /** number of parts (not rows) without weight */
   partsWithoutWeight: number
+  /** platform legs are not listed yet (no leg parts in the catalogue, spike S5) */
+  hasPlatforms: boolean
+}
+
+const metres = (mm: number): string => formatNumber(mm / 1000)
+
+interface Group {
+  part: CatalogPart
+  catalog: Catalog
+  qty: number
+  description: string
+  sortKey: string
+}
+
+/** Grouping key, description and sort key of one item, or null if its part is unknown. */
+function describe(item: Item, catalogs: Catalogs): Omit<Group, 'qty'> & { key: string } | null {
+  const found = findPart(catalogs, item.catalogId)
+  if (!found) return null
+  const { part, catalog } = found
+  if (catalog.category === 'truss') {
+    const description =
+      part.kind === 'straight' && part.length_mm
+        ? t('bom.straight', { manufacturer: catalog.manufacturer, system: catalog.system, length: metres(part.length_mm) })
+        : `${catalog.manufacturer} ${catalog.system} ${part.kind}`
+    const sortKey = `1|${catalog.system}|${part.kind}|${String(part.length_mm ?? 0).padStart(6, '0')}|${part.id}`
+    return { key: part.id, part, catalog, description, sortKey }
+  }
+  if (item.type !== 'platform') return null
+  const r = resolvePlatform(item, catalogs)
+  if (!r) return null
+  const maker = [catalog.manufacturer === 'Generic' ? t('platform.generic') : catalog.manufacturer, part.series ?? '']
+    .filter(Boolean)
+    .join(' ')
+  const extras = [
+    part.use ? t(part.use === 'indoor' ? 'platform.indoor' : 'platform.outdoor') : '',
+    r.custom ? `(${t('bom.customSize')})` : ''
+  ].filter(Boolean)
+  const description = [
+    t('bom.platform', { manufacturer: maker, size: `${metres(r.width)} × ${metres(r.depth)} m` }),
+    ...extras
+  ].join(' ')
+  const size = `${Math.round(r.width)}x${Math.round(r.depth)}`
+  return {
+    key: r.custom ? `${part.id}|${size}` : part.id,
+    part,
+    catalog,
+    description,
+    sortKey: `2|${catalog.manufacturer}|${String(Math.round(r.width * r.depth)).padStart(10, '0')}|${part.id}|${size}`
+  }
 }
 
 export function buildBom(doc: SceneDoc, catalogs: Catalogs): Bom {
-  const counts = new Map<string, number>()
-  for (const item of doc.items) counts.set(item.catalogId, (counts.get(item.catalogId) ?? 0) + 1)
-
-  const rows: BomRow[] = []
-  for (const [id, qty] of counts) {
-    const found = findPart(catalogs, id)
-    if (!found) continue
-    const { part, catalog } = found
-    const system = catalog.category === 'truss' ? catalog.system : ''
-    const description =
-      part.kind === 'straight' && part.length_mm
-        ? t('bom.straight', {
-            manufacturer: catalog.manufacturer,
-            system,
-            length: formatNumber(part.length_mm / 1000)
-          })
-        : `${catalog.manufacturer} ${system} ${part.kind}`.replace(/\s+/g, ' ')
-    const unitWeight = part.weight_kg
-    rows.push({
-      articleNo: id,
-      description,
-      qty,
-      unitWeight,
-      totalWeight: unitWeight === null ? null : Math.round(unitWeight * qty * 1000) / 1000,
-      verified: part.verified === undefined ? null : !isUnverified(part),
-      sortKey: `${catalog.category}|${system}|${part.kind}|${String(part.length_mm ?? 0).padStart(6, '0')}|${id}`
-    })
+  const groups = new Map<string, Group>()
+  for (const item of doc.items) {
+    const d = describe(item, catalogs)
+    if (!d) continue
+    const g = groups.get(d.key)
+    if (g) g.qty++
+    else groups.set(d.key, { part: d.part, catalog: d.catalog, description: d.description, sortKey: d.sortKey, qty: 1 })
   }
+
+  const rows: BomRow[] = [...groups.values()].map((g) => {
+    const unitWeight = g.part.weight_kg
+    return {
+      articleNo: g.part.id,
+      description: g.description,
+      qty: g.qty,
+      unitWeight,
+      totalWeight: unitWeight === null ? null : Math.round(unitWeight * g.qty * 1000) / 1000,
+      verified: g.part.verified === undefined ? null : !isUnverified(g.part),
+      sortKey: g.sortKey
+    }
+  })
   rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey))
   return {
     rows,
     knownWeight: Math.round(rows.reduce((s, r) => s + (r.totalWeight ?? 0), 0) * 1000) / 1000,
-    partsWithoutWeight: rows.reduce((s, r) => s + (r.unitWeight === null ? r.qty : 0), 0)
+    partsWithoutWeight: rows.reduce((s, r) => s + (r.unitWeight === null ? r.qty : 0), 0),
+    hasPlatforms: doc.items.some((i) => i.type === 'platform')
   }
 }
 
@@ -87,7 +131,8 @@ export function bomCsv(bom: Bom, projectName: string, date: string): string {
     ),
     '',
     line(t('bom.sum'), null, bom.rows.reduce((s, r) => s + r.qty, 0), null, bom.knownWeight, null),
-    ...(bom.partsWithoutWeight ? [line(t('bom.missingWeights', { count: bom.partsWithoutWeight }))] : [])
+    ...(bom.partsWithoutWeight ? [line(t('bom.missingWeights', { count: bom.partsWithoutWeight }))] : []),
+    ...(bom.hasPlatforms ? [line(t('bom.legsMissing'))] : [])
   ]
   return '﻿' + lines.join('\r\n') + '\r\n'
 }

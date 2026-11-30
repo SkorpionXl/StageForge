@@ -1,11 +1,12 @@
 // Project file (.json). Stores placements and catalogue ids only;
-// lengths and weights are always re-read from the catalogue.
+// lengths, sizes and weights are always re-read from the catalogue.
 // Version 1 = files of the first prototype ("parts", F34 only), still readable.
 
 import type { Catalogs } from './catalog'
 import type { Notice } from './i18n'
 import { snapDeg } from './math'
-import { newTruss, resolveTruss, type Item, type SceneDoc } from './model'
+import { newPlatform, newTruss, resolveTruss, type Item, type SceneDoc } from './model'
+import { minHeight, resolvePlatform } from './platform'
 import { rollStep } from './truss'
 
 export const PROJECT_FORMAT = 'stageforge-project'
@@ -19,20 +20,38 @@ export class ProjectError extends Error {
   }
 }
 
-export function serializeProject(doc: SceneDoc): string {
-  const items = doc.items.map((i) => ({
+function stored(i: Item): Record<string, unknown> {
+  if (i.type === 'truss') {
+    return {
+      type: i.type,
+      uuid: i.uuid,
+      catalogId: i.catalogId,
+      name: i.name,
+      position: i.position,
+      x: i.x,
+      y: i.y,
+      z: i.z,
+      yaw: i.yaw,
+      pitch: i.pitch,
+      roll: i.roll
+    }
+  }
+  return {
     type: i.type,
     uuid: i.uuid,
     catalogId: i.catalogId,
     name: i.name,
-    position: i.position,
     x: i.x,
     y: i.y,
-    z: i.z,
+    height: i.height,
     yaw: i.yaw,
-    pitch: i.pitch,
-    roll: i.roll
-  }))
+    width: i.width,
+    depth: i.depth
+  }
+}
+
+export function serializeProject(doc: SceneDoc): string {
+  const items = doc.items.map(stored)
   return JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, items }, null, 2) + '\n'
 }
 
@@ -45,6 +64,50 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+const size = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null)
+
+/** Builds an item from one stored entry, or null if the part is unknown. */
+function readItem(e: Record<string, unknown>, type: unknown, uuid: string, catalogs: Catalogs): Item | null {
+  const catalogId = str(e.catalogId)
+  if (type === 'truss') {
+    const r = resolveTruss({ catalogId }, catalogs)
+    if (!r) return null
+    return newTruss(
+      catalogId,
+      {
+        name: str(e.name),
+        position: str(e.position),
+        x: num(e.x),
+        y: num(e.y),
+        z: num(e.z),
+        yaw: snapDeg(num(e.yaw), 90),
+        pitch: snapDeg(num(e.pitch), 90),
+        roll: snapDeg(num(e.roll), rollStep(r.catalog.profile))
+      },
+      uuid
+    )
+  }
+  if (type === 'platform') {
+    const width = size(e.width)
+    const depth = size(e.depth)
+    const r = resolvePlatform({ catalogId, width, depth }, catalogs)
+    if (!r) return null
+    return newPlatform(
+      catalogId,
+      {
+        name: str(e.name),
+        x: num(e.x),
+        y: num(e.y),
+        height: Math.max(num(e.height), minHeight(r.spec)),
+        yaw: snapDeg(num(e.yaw), 90),
+        width: r.custom ? width : null,
+        depth: r.custom ? depth : null
+      },
+      uuid
+    )
+  }
+  return null
+}
 
 export function parseProject(text: string, catalogs: Catalogs): ParsedProject {
   let data: unknown
@@ -68,34 +131,17 @@ export function parseProject(text: string, catalogs: Catalogs): ParsedProject {
   for (const entry of Array.isArray(raw) ? raw : []) {
     const e = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>
     const catalogId = str(e.catalogId)
-    const type = version === 1 ? 'truss' : e.type
-    const resolved = type === 'truss' ? resolveTruss({ catalogId }, catalogs) : undefined
-    if (!resolved) {
+    let uuid = str(e.uuid)
+    const fresh = !UUID_RE.test(uuid) || seen.has(uuid.toLowerCase())
+    if (fresh) uuid = crypto.randomUUID()
+    const item = readItem(e, version === 1 ? 'truss' : e.type, uuid, catalogs)
+    if (!item) {
       warnings.push({ key: 'project.unknownPart', params: { id: catalogId || '?' } })
       continue
     }
-    let uuid = str(e.uuid)
-    if (!UUID_RE.test(uuid) || seen.has(uuid.toLowerCase())) {
-      warnings.push({ key: 'project.newUuid', params: { id: catalogId } })
-      uuid = crypto.randomUUID()
-    }
+    if (fresh) warnings.push({ key: 'project.newUuid', params: { id: catalogId } })
     seen.add(uuid.toLowerCase())
-    items.push(
-      newTruss(
-        catalogId,
-        {
-          name: str(e.name),
-          position: str(e.position),
-          x: num(e.x),
-          y: num(e.y),
-          z: num(e.z),
-          yaw: snapDeg(num(e.yaw), 90),
-          pitch: snapDeg(num(e.pitch), 90),
-          roll: snapDeg(num(e.roll), rollStep(resolved.catalog.profile))
-        },
-        uuid
-      )
-    )
+    items.push(item)
   }
   return { doc: { items }, warnings }
 }

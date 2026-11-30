@@ -1,14 +1,15 @@
-// MVR 1.6 export (DIN SPEC 15801), trusses only for now.
-// - every truss is a <Truss> with its placement matrix
-// - the same catalogue part is stored once as <Symdef> + one .glb, trusses refer to it via <Symbol>
+// MVR 1.6 export (DIN SPEC 15801): trusses and stage platforms.
+// - every truss is a <Truss> in the layer "Truss", every platform a <SceneObject> in the layer "Stage"
+// - each shape (see geometryRef.ts) is stored once as <Symdef> + .glb, items refer to it via <Symbol>
 // - UUIDs of items stay fixed (from the project); UUIDs of layers, symdefs, symbols and positions
 //   are derived from names, so a re-export into the console hits the same objects
 // The .glb files come from outside (renderer, Three.js) – see gltf.ts for the axis convention.
 
 import JSZip from 'jszip'
 import type { Catalogs } from './catalog'
+import { geometryRef, type GeometryRef } from './geometryRef'
 import { clean, orientation, type Vec3 } from './math'
-import { displayName, resolveTruss, type SceneDoc, type TrussItem } from './model'
+import { displayName, placementOf, type Item, type Pose, type SceneDoc } from './model'
 
 export const MVR_PROVIDER = 'StageForge'
 
@@ -33,61 +34,77 @@ const esc = (s: string): string =>
 const vec = (v: Vec3): string => `{${v.map((n) => String(clean(n))).join(',')}}`
 
 /** MVR matrix: rows u, v, w (local axes in world) and o (origin, mm). */
-export function matrixText(item: TrussItem): string {
-  const [u, v, w] = orientation(item.yaw, item.pitch, item.roll)
-  return vec(u) + vec(v) + vec(w) + vec([item.x, item.y, item.z])
+export function matrixText(pose: Pose): string {
+  const [u, v, w] = orientation(pose.yaw, pose.pitch, pose.roll)
+  return vec(u) + vec(v) + vec(w) + vec([pose.x, pose.y, pose.z])
 }
 
-export const glbFileName = (catalogId: string): string => `${catalogId}.glb`
+export const glbFileName = (ref: GeometryRef): string => `${ref.key}.glb`
 
 export interface MvrScene {
   xml: string
-  /** catalogue ids that need a .glb in the archive */
-  geometries: string[]
+  /** shapes that need a .glb in the archive */
+  geometries: GeometryRef[]
+}
+
+function objectNode(tag: 'Truss' | 'SceneObject', item: Item, ref: GeometryRef): string {
+  const position = item.type === 'truss' ? item.position.trim() : ''
+  return [
+    `          <${tag} name="${esc(displayName(item))}" uuid="${item.uuid.toUpperCase()}">`,
+    `            <Matrix>${matrixText(placementOf(item))}</Matrix>`,
+    ...(position ? [`            <Position>${stableUuid('position', position)}</Position>`] : []),
+    `            <Geometries>`,
+    `              <Symbol uuid="${stableUuid('symbol', item.uuid)}" symdef="${stableUuid('symdef', ref.key)}"/>`,
+    `            </Geometries>`,
+    `            <FixtureID>0</FixtureID>`,
+    `            <FixtureIDNumeric>0</FixtureIDNumeric>`,
+    `          </${tag}>`
+  ].join('\n')
+}
+
+function layer(name: string, nodes: string[]): string[] {
+  if (!nodes.length) return []
+  return [
+    `      <Layer name="${esc(name)}" uuid="${stableUuid('layer', name)}">`,
+    `        <ChildList>`,
+    ...nodes,
+    `        </ChildList>`,
+    `      </Layer>`
+  ]
 }
 
 export function sceneXml(doc: SceneDoc, catalogs: Catalogs, providerVersion: string): MvrScene {
-  const trusses = doc.items.filter((i) => resolveTruss(i, catalogs))
-  const geometries = [...new Set(trusses.map((i) => i.catalogId))].sort()
-  const positions = [...new Set(trusses.map((i) => i.position.trim()).filter(Boolean))].sort()
+  const placed = doc.items.flatMap((item) => {
+    const ref = geometryRef(item, catalogs)
+    return ref ? [{ item, ref }] : []
+  })
+  const byKey = new Map(placed.map((p) => [p.ref.key, p.ref]))
+  const geometries = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key))
+  const positions = [
+    ...new Set(placed.map(({ item }) => (item.type === 'truss' ? item.position.trim() : '')).filter(Boolean))
+  ].sort()
 
-  const symdefs = geometries.map(
-    (id) => `      <Symdef name="${esc(id)}" uuid="${stableUuid('symdef', id)}">
+  const aux = [
+    ...geometries.map(
+      (g) => `      <Symdef name="${esc(g.key)}" uuid="${stableUuid('symdef', g.key)}">
         <ChildList>
-          <Geometry3D fileName="${esc(glbFileName(id))}"/>
+          <Geometry3D fileName="${esc(glbFileName(g))}"/>
         </ChildList>
       </Symdef>`
-  )
-  const positionNodes = positions.map(
-    (name) => `      <Position name="${esc(name)}" uuid="${stableUuid('position', name)}"/>`
-  )
-  const trussNodes = trusses.map((i) => {
-    const position = i.position.trim()
-    return [
-      `          <Truss name="${esc(displayName(i))}" uuid="${i.uuid.toUpperCase()}">`,
-      `            <Matrix>${matrixText(i)}</Matrix>`,
-      ...(position ? [`            <Position>${stableUuid('position', position)}</Position>`] : []),
-      `            <Geometries>`,
-      `              <Symbol uuid="${stableUuid('symbol', i.uuid)}" symdef="${stableUuid('symdef', i.catalogId)}"/>`,
-      `            </Geometries>`,
-      `            <FixtureID>0</FixtureID>`,
-      `            <FixtureIDNumeric>0</FixtureIDNumeric>`,
-      `          </Truss>`
-    ].join('\n')
-  })
+    ),
+    ...positions.map((name) => `      <Position name="${esc(name)}" uuid="${stableUuid('position', name)}"/>`)
+  ]
+  const trusses = placed.filter((p) => p.item.type === 'truss').map((p) => objectNode('Truss', p.item, p.ref))
+  const platforms = placed.filter((p) => p.item.type === 'platform').map((p) => objectNode('SceneObject', p.item, p.ref))
 
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <GeneralSceneDescription verMajor="1" verMinor="6" provider="${MVR_PROVIDER}" providerVersion="${esc(providerVersion)}">
   <Scene>
     <AUXData>
-${[...symdefs, ...positionNodes].join('\n')}
+${aux.join('\n')}
     </AUXData>
     <Layers>
-      <Layer name="Truss" uuid="${stableUuid('layer', 'Truss')}">
-        <ChildList>
-${trussNodes.join('\n')}
-        </ChildList>
-      </Layer>
+${[...layer('Truss', trusses), ...layer('Stage', platforms)].join('\n')}
     </Layers>
   </Scene>
 </GeneralSceneDescription>
@@ -95,16 +112,16 @@ ${trussNodes.join('\n')}
   return { xml, geometries }
 }
 
-/** Builds the .mvr archive. `glbFor` must return the binary glTF of one catalogue part. */
+/** Builds the .mvr archive. `glbFor` must return the binary glTF of one shape. */
 export async function buildMvr(
   doc: SceneDoc,
   catalogs: Catalogs,
-  glbFor: (catalogId: string) => Promise<Uint8Array>,
+  glbFor: (ref: GeometryRef) => Promise<Uint8Array>,
   providerVersion: string
 ): Promise<Uint8Array> {
   const { xml, geometries } = sceneXml(doc, catalogs, providerVersion)
   const zip = new JSZip()
   zip.file('GeneralSceneDescription.xml', xml)
-  for (const id of geometries) zip.file(glbFileName(id), await glbFor(id))
+  for (const g of geometries) zip.file(glbFileName(g), await glbFor(g))
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 }

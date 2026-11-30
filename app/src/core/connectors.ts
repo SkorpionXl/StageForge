@@ -38,6 +38,7 @@ export function toWorld(pose: Pose, c: Connector): Connector {
 }
 
 export function itemConnectors(item: Item, catalogs: Catalogs): PlacedConnector[] {
+  if (item.type !== 'truss') return []
   const r = resolveTruss(item, catalogs)
   if (!r) return []
   return localConnectors(r.part).map((c, index) => ({
