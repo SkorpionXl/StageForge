@@ -13,22 +13,40 @@ import {
   displayName,
   EMPTY_SCENE,
   findItem,
+  isPlatform,
+  isTruss,
+  newPlatform,
   newTruss,
   poseOf,
   removeItem,
   resolveTruss,
   updateItem,
+  type Item,
   type ItemPatch,
+  type PlatformItem,
   type Pose,
   type SceneDoc,
   type TrussItem
 } from '../../core/model'
 import { buildMvr } from '../../core/mvr'
+import {
+  besidePlatform,
+  footprint,
+  heightPresets,
+  isCustomSize,
+  minHeight,
+  resolvePlatform,
+  snapPlatform,
+  type PlatformSpec
+} from '../../core/platform'
 import { parseProject, ProjectError, serializeProject } from '../../core/project'
 import { attachPose, snapItem } from '../../core/snap'
 import { floorAxisHeight, rollStep } from '../../core/truss'
 import { partGlb, type GlbConvention } from './gltf'
-import type { GeometryCache } from './meshes'
+import { materialsFor, type GeometryCache } from './meshes'
+
+/** Start size of a "custom" platform – a UI default, the user changes it in the inspector. */
+const DEFAULT_CUSTOM_MM = 1000
 
 export interface AppHost {
   api: StageApi
@@ -45,11 +63,13 @@ export class App {
   readonly history = new History<SceneDoc>(EMPTY_SCENE)
   selected: string | null = null
   filePath: string | null = null
+  /** truss system and platform manufacturer shown in the library */
   system: string
+  maker: string
   statusText = ''
   /** called after every change; the UI re-renders from the app state */
   onChange: () => void = () => undefined
-  private dragStart: TrussItem | null = null
+  private dragStart: Item | null = null
 
   constructor(
     readonly catalogs: Catalogs,
@@ -58,13 +78,15 @@ export class App {
   ) {
     const systems = trussSystems(catalogs)
     this.system = systems.includes('F34') ? 'F34' : (systems[0] ?? '')
+    const makers = this.platformMakers()
+    this.maker = makers[0] ?? ''
   }
 
   get doc(): SceneDoc {
     return this.history.current
   }
 
-  get selection(): TrussItem | undefined {
+  get selection(): Item | undefined {
     return findItem(this.doc, this.selected)
   }
 
@@ -73,7 +95,18 @@ export class App {
     return name || t('app.untitled')
   }
 
-  /** World positions of all connectors that are not connected. */
+  /** Platform manufacturers, generic first. */
+  platformMakers(): string[] {
+    return Object.keys(this.catalogs.platforms).sort((a, b) =>
+      a === 'Generic' ? -1 : b === 'Generic' ? 1 : a.localeCompare(b)
+    )
+  }
+
+  heightPresets(): number[] {
+    return heightPresets(this.catalogs)
+  }
+
+  /** World positions of all truss connectors that are not connected. */
   freeEnds(): Vec3[] {
     return freeConnectors(this.doc, this.catalogs).map((c) => c.pos)
   }
@@ -98,6 +131,16 @@ export class App {
     this.changed()
   }
 
+  /** Front-most Y of everything in plan view (or null when empty). */
+  private frontY(): number | null {
+    const ys = this.doc.items.flatMap((i) => {
+      if (isTruss(i)) return itemConnectors(i, this.catalogs).map((c) => c.pos[1])
+      const r = resolvePlatform(i, this.catalogs)
+      return r ? [footprint(i, r.width, r.depth).minY] : []
+    })
+    return ys.length ? Math.min(...ys) : null
+  }
+
   // --- selection, insert, drag --------------------------------------------------------
 
   select(uuid: string | null): void {
@@ -110,25 +153,38 @@ export class App {
     this.changed()
   }
 
-  /** Inserts a part; with a truss selected it is attached to that truss's free end. */
-  insert(catalogId: string): TrussItem | null {
+  setMaker(maker: string): void {
+    if (this.catalogs.platforms[maker]) this.maker = maker
+    this.changed()
+  }
+
+  /** Inserts a catalogue part next to the selection where that fits. */
+  insert(catalogId: string): Item | null {
+    const found = findPart(this.catalogs, catalogId)
+    if (!found) return null
+    return found.catalog.category === 'truss' ? this.insertTruss(catalogId) : this.insertPlatform(catalogId)
+  }
+
+  /** With a truss selected the new truss is attached to its free end. */
+  private insertTruss(catalogId: string): TrussItem | null {
     const r = resolveTruss({ catalogId }, this.catalogs)
     if (!r) return null
     let item = newTruss(catalogId, { z: floorAxisHeight(r.catalog.profile, 0) })
     const anchor = this.selection
     let key: MessageKey = 'status.inserted'
     let params: Params = { id: catalogId }
-    const attached = anchor ? attachPose(item, anchor, this.doc, this.catalogs) : null
+    const attached = anchor && isTruss(anchor) ? attachPose(item, anchor, this.doc, this.catalogs) : null
     if (anchor && attached) {
       item = { ...item, ...attached.pose }
       key = 'status.attached'
       params = { id: catalogId, target: displayName(anchor) }
     } else {
-      if (anchor) {
+      if (anchor && isTruss(anchor)) {
         const a = resolveTruss(anchor, this.catalogs)
         key = a && a.catalog.system !== r.catalog.system ? 'status.otherSystem' : 'status.noFreeEnd'
-      }
-      item = { ...item, ...this.freeSpot() }
+      } else if (anchor) key = 'status.separate'
+      const front = this.frontY()
+      item = { ...item, x: 0, y: front === null ? 0 : front - 1000 }
     }
     this.selected = item.uuid
     this.status(key, params)
@@ -136,27 +192,75 @@ export class App {
     return item
   }
 
-  /** A free spot: 1 m in front (−Y) of everything that exists. */
-  private freeSpot(): { x: number; y: number } {
-    const ys = this.doc.items.flatMap((i) => itemConnectors(i, this.catalogs).map((c) => c.pos[1]))
-    return { x: 0, y: ys.length ? Math.min(...ys) - 1000 : 0 }
+  private defaultHeight(spec: PlatformSpec): number {
+    const presets = this.heightPresets()
+    // middle preset as a start value (80 cm with the generic catalogue)
+    return Math.max(presets[Math.floor(presets.length / 2)] ?? 0, minHeight(spec))
+  }
+
+  /** With a platform selected the new platform is placed right next to it, same height and turn. */
+  private insertPlatform(catalogId: string): PlatformItem | null {
+    const found = findPart(this.catalogs, catalogId)
+    if (!found) return null
+    const anchor = this.selection
+    const anchorPlatform = anchor && isPlatform(anchor) ? anchor : undefined
+    const anchorSize = anchorPlatform ? resolvePlatform(anchorPlatform, this.catalogs) : undefined
+    const custom = isCustomSize(found.part)
+    let item = newPlatform(catalogId, {
+      yaw: anchorPlatform?.yaw ?? 0,
+      width: custom ? (anchorSize?.width ?? DEFAULT_CUSTOM_MM) : null,
+      depth: custom ? (anchorSize?.depth ?? DEFAULT_CUSTOM_MM) : null
+    })
+    const r = resolvePlatform(item, this.catalogs)
+    if (!r) return null
+    item = { ...item, height: Math.max(anchorPlatform?.height ?? this.defaultHeight(r.spec), minHeight(r.spec)) }
+
+    let key: MessageKey = 'status.inserted'
+    let params: Params = { id: catalogId }
+    const spot = anchorPlatform ? besidePlatform(item, anchorPlatform, this.doc, this.catalogs) : null
+    if (anchorPlatform && spot) {
+      item = { ...item, ...spot }
+      key = 'status.beside'
+      params = { id: catalogId, target: displayName(anchorPlatform) }
+    } else {
+      if (anchorPlatform) key = 'status.noRoom'
+      else if (anchor) key = 'status.separate'
+      const front = this.frontY()
+      const half = footprint({ x: 0, y: 0, yaw: item.yaw }, r.width, r.depth).maxY
+      item = { ...item, x: 0, y: front === null ? 0 : front - 1000 - half }
+    }
+    this.selected = item.uuid
+    this.status(key, params)
+    this.commit(addItem(this.doc, item))
+    return item
   }
 
   beginDrag(uuid: string): void {
     this.dragStart = findItem(this.history.committed, uuid) ?? null
   }
 
-  /** Moves the dragged part to (x, y) and snaps it; a preview until endDrag(). */
+  /** Moves the dragged item to (x, y) and snaps it; a preview until endDrag(). */
   dragTo(uuid: string, x: number, y: number): void {
     const start = this.dragStart
     if (!start || start.uuid !== uuid) return
     const base = this.history.committed
-    const moved: TrussItem = { ...start, x: Math.round(x), y: Math.round(y) }
-    const snap = snapItem(moved, base, this.catalogs)
-    const pose: Pose = snap ? snap.pose : poseOf(moved)
-    const target = snap ? findItem(base, snap.targetUuid) : undefined
+    let targetUuid: string | null = null
+    let next: SceneDoc
+    if (isTruss(start)) {
+      const moved: TrussItem = { ...start, x: Math.round(x), y: Math.round(y) }
+      const snap = snapItem(moved, base, this.catalogs)
+      const pose: Pose = snap ? snap.pose : poseOf(moved)
+      targetUuid = snap?.targetUuid ?? null
+      next = updateItem(base, uuid, pose)
+    } else {
+      const moved: PlatformItem = { ...start, x: Math.round(x), y: Math.round(y) }
+      const snap = snapPlatform(moved, base, this.catalogs)
+      targetUuid = snap?.targetUuid ?? null
+      next = updateItem(base, uuid, snap ? { x: snap.x, y: snap.y } : { x: moved.x, y: moved.y })
+    }
+    const target = findItem(base, targetUuid)
     this.status(target ? 'status.snapped' : '', target ? { target: displayName(target) } : undefined)
-    this.history.preview(updateItem(base, uuid, pose))
+    this.history.preview(next)
     this.changed()
   }
 
@@ -170,14 +274,24 @@ export class App {
 
   setField(patch: ItemPatch): void {
     const item = this.selection
-    if (item) this.commit(updateItem(this.doc, item.uuid, patch))
+    if (!item) return
+    let p = patch
+    if (isPlatform(item) && 'height' in patch && typeof patch.height === 'number') {
+      const r = resolvePlatform(item, this.catalogs)
+      const min = r ? minHeight(r.spec) : 0
+      if (patch.height < min) {
+        p = { ...patch, height: min }
+        this.status('status.minHeight', { mm: min })
+      }
+    }
+    this.commit(updateItem(this.doc, item.uuid, p))
   }
 
-  /** Changes the angles and keeps the middle of the part in place (and above the floor). */
+  /** Changes the angles of a truss and keeps its middle in place (and above the floor). */
   private reorient(change: (i: TrussItem) => Pick<Pose, 'yaw' | 'pitch' | 'roll'>): void {
     const item = this.selection
-    const r = item && resolveTruss(item, this.catalogs)
-    if (!item || !r) return
+    const r = item && isTruss(item) ? resolveTruss(item, this.catalogs) : undefined
+    if (!item || !isTruss(item) || !r) return
     const half: Vec3 = [r.length / 2, 0, 0]
     const center = add([item.x, item.y, item.z], apply(orientation(item.yaw, item.pitch, item.roll), half))
     const angles = change(item)
@@ -195,22 +309,27 @@ export class App {
     )
   }
 
+  /** Turn in plan view by 90° (platforms turn around their centre). */
   turn(): void {
-    this.reorient((i) => ({ yaw: normDeg(i.yaw + 90), pitch: i.pitch, roll: i.roll }))
+    const item = this.selection
+    if (item && isPlatform(item)) this.commit(updateItem(this.doc, item.uuid, { yaw: normDeg(item.yaw + 90) }))
+    else this.reorient((i) => ({ yaw: normDeg(i.yaw + 90), pitch: i.pitch, roll: i.roll }))
   }
 
-  /** 0° → 270° (axis up) → 180° → 90° → 0° */
+  /** Trusses only: 0° → 270° (axis up) → 180° → 90° → 0° */
   tilt(): void {
     this.reorient((i) => ({ yaw: i.yaw, pitch: normDeg(i.pitch + 270), roll: i.roll }))
   }
 
+  /** Trusses only. */
   roll(): void {
     const step = this.rollStepOfSelection()
     this.reorient((i) => ({ yaw: i.yaw, pitch: i.pitch, roll: normDeg(i.roll + step) }))
   }
 
   rollStepOfSelection(): number {
-    const r = this.selection && resolveTruss(this.selection, this.catalogs)
+    const item = this.selection
+    const r = item && isTruss(item) ? resolveTruss(item, this.catalogs) : undefined
     return r ? rollStep(r.catalog.profile) : 90
   }
 
@@ -297,7 +416,7 @@ export class App {
     const data = await buildMvr(
       this.doc,
       this.catalogs,
-      (id) => partGlb(this.geometries.get(id), id, convention),
+      (ref) => partGlb(this.geometries.get(ref), materialsFor(ref), ref.key, convention),
       this.host.version
     )
     const path = await this.host.api.saveMvr(data, `${this.projectName}.mvr`)

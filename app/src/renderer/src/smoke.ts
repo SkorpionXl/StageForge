@@ -3,18 +3,21 @@
 
 import JSZip from 'jszip'
 import type { StageApi } from '../../core/api'
+import { buildBom } from '../../core/bom'
 import { straightParts, trussSystems } from '../../core/catalog'
 import { itemConnectors } from '../../core/connectors'
+import { geometryRef } from '../../core/geometryRef'
 import { t } from '../../core/i18n'
-import { findItem, type TrussItem } from '../../core/model'
+import { findItem, isPlatform, isTruss, type Item, type PlatformItem, type TrussItem } from '../../core/model'
 import { buildMvr } from '../../core/mvr'
+import { footprint, minHeight, resolvePlatform } from '../../core/platform'
 import { serializeProject } from '../../core/project'
 import { floorAxisHeight } from '../../core/truss'
 import type { App } from './app'
 import { isDialogOpen } from './dialogs'
 import { byId } from './dom'
 import { partGlb } from './gltf'
-import type { GeometryCache } from './meshes'
+import { materialsFor, type GeometryCache } from './meshes'
 import type { Ui } from './ui'
 import type { View } from './view'
 
@@ -47,8 +50,30 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
   const ok = (name: string, cond: boolean, info?: unknown): void => {
     checks[name] = cond ? true : { failed: info ?? true }
   }
-  const sel = (): TrussItem | undefined => app.selection
+  const sel = (): Item | undefined => app.selection
+  const truss = (): TrussItem | undefined => {
+    const s = sel()
+    return s && isTruss(s) ? s : undefined
+  }
+  const platform = (uuid?: string): PlatformItem | undefined => {
+    const s = uuid ? findItem(app.doc, uuid) : sel()
+    return s && isPlatform(s) ? s : undefined
+  }
   const click = (id: string): void => byId(id, HTMLButtonElement).click()
+  const change = (id: string, value: string): void => {
+    const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement
+    el.value = value
+    el.dispatchEvent(new Event('change'))
+  }
+  const libButton = (id: string): HTMLButtonElement => {
+    const b = document.querySelector<HTMLButtonElement>(`#library button[data-part-id="${id}"]`)
+    if (!b) throw new Error(`no library button for ${id}`)
+    return b
+  }
+  const canvas = view.renderer.domElement
+  const pointer = (type: string, at: { clientX: number; clientY: number }): void => {
+    canvas.dispatchEvent(new PointerEvent(type, { ...at, button: 0, pointerId: 1, bubbles: true }))
+  }
 
   // first start: safety notice, then remembered
   await tick(200)
@@ -65,123 +90,176 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
   const byLength = (mm: number): string => (straights.find((p) => p.length_mm === mm) ?? straights[straights.length - 1]).id
   const two = byLength(2000)
   const one = byLength(1000)
-  const libButton = (id: string): HTMLButtonElement => {
-    const b = document.querySelector<HTMLButtonElement>(`#parts button[data-part-id="${id}"]`)
-    if (!b) throw new Error(`no library button for ${id}`)
-    return b
-  }
   ok('library lists the catalogue', document.querySelectorAll('#parts button').length === straights.length)
 
-  // insert by clicking the library
+  // ---- trusses ----------------------------------------------------------------
   libButton(two).click()
-  const a = sel()
+  const a = truss()
   ok('insert lies on the floor', !!a && a.z === floorAxisHeight(f34.profile, 0), a)
   libButton(one).click()
-  const b = sel()
+  const b = truss()
   ok('insert attaches to the selected end', !!a && !!b && b.x === 2000 && b.y === a.y && b.z === a.z, b)
 
-  // inspector field + undo/redo
-  const z = byId('f-z', HTMLInputElement)
-  z.value = '5000'
-  z.dispatchEvent(new Event('change'))
-  ok('height field', sel()?.z === 5000)
+  change('f-z', '5000')
+  ok('height field', truss()?.z === 5000)
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
-  ok('Ctrl+Z undoes', sel()?.z === a?.z)
+  ok('Ctrl+Z undoes', truss()?.z === a?.z)
   click('btn-redo')
-  ok('redo', sel()?.z === 5000)
+  ok('redo', truss()?.z === 5000)
 
-  // a third part, dragged with the pointer from the floor onto the end of b at 5 m
+  // a third truss, dragged with the pointer from the floor onto the end of b at 5 m
   app.select(null)
   libButton(two).click()
-  const c = sel()
+  const c = truss()
   if (!a || !b || !c) throw new Error('setup failed')
   view.fit()
   await tick(300)
   const bEnd = itemConnectors(findItem(app.doc, b.uuid) as TrussItem, app.catalogs)[1].pos
-  const canvas = view.renderer.domElement
-  const pointer = (type: string, at: { clientX: number; clientY: number }): void => {
-    canvas.dispatchEvent(new PointerEvent(type, { ...at, button: 0, pointerId: 1, bubbles: true }))
-  }
   // aim at the front top chord (y −120, z +120 from the axis), move the part by (dx, dy)
   const half = f34.profile.chord_spacing_mm / 2
   const at = (x: number, y: number): { clientX: number; clientY: number } =>
     view.toScreen([x + 1000, y - half, c.z + half])
-  const grab = at(c.x, c.y)
   const drop = at(bEnd[0] + 60, bEnd[1] + 40)
-  pointer('pointerdown', grab)
+  pointer('pointerdown', at(c.x, c.y))
   ok('pointer selects', app.selected === c.uuid, app.selected)
   pointer('pointermove', drop)
   pointer('pointerup', drop)
   const c2 = findItem(app.doc, c.uuid)
-  ok('drag snaps onto truss at height', !!c2 && c2.x === bEnd[0] && c2.y === bEnd[1] && c2.z === 5000 && c2.yaw === 0, c2)
+  ok('drag snaps onto truss at height', !!c2 && isTruss(c2) && c2.x === bEnd[0] && c2.y === bEnd[1] && c2.z === 5000 && c2.yaw === 0, c2)
   app.undo()
   const back = findItem(app.doc, c.uuid)
-  ok('drag is one undo step', back?.x === c.x && back.y === c.y && back.z === c.z, back)
+  ok('drag is one undo step', !!back && isTruss(back) && back.x === c.x && back.y === c.y && back.z === c.z, back)
   app.redo()
 
-  // tilt: a stands up on the floor, a new part stacks on top
+  // tilt: a stands up on the floor, a new truss stacks on top
   app.select(a.uuid)
   click('btn-tilt')
-  const tower = sel()
+  const tower = truss()
   ok('tilt stands the part on the floor', tower?.pitch === 270 && tower.z === 0 && tower.x === 1000, tower)
   libButton(two).click()
-  const top = sel()
+  const top = truss()
   ok('insert stacks on the tower', top?.pitch === 270 && top.x === 1000 && top.z === 2000, top)
 
   // roll, turn, delete
   app.select(c.uuid)
   click('btn-roll')
-  ok('roll 90', sel()?.roll === 90)
+  ok('roll 90', truss()?.roll === 90)
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
-  ok('turn with R', sel()?.yaw === 90)
+  ok('turn with R', truss()?.yaw === 90)
   app.select(top?.uuid ?? null)
   click('btn-delete')
   ok('delete', view.meshCount === 3 && app.doc.items.length === 3)
   ok('free ends are marked', view.markerCount === app.freeEnds().length && view.markerCount > 0, view.markerCount)
 
-  // name + MVR position via the inspector
   app.select(b.uuid)
-  const position = byId('f-position', HTMLInputElement)
-  position.value = 'Front truss'
-  position.dispatchEvent(new Event('change'))
-  ok('position field', sel()?.position === 'Front truss')
+  change('f-position', 'Front truss')
+  ok('position field', truss()?.position === 'Front truss')
 
-  // save, new, open
+  // ---- platforms ----------------------------------------------------------------
+  click('tab-platforms')
+  ok('platform tab', !byId('lib-platforms', HTMLElement).hidden && byId('lib-trusses', HTMLElement).hidden)
+  ok('platform makers', byId('platform-maker', HTMLSelectElement).options.length === Object.keys(app.catalogs.platforms).length)
+  const presets = app.heightPresets()
+  app.select(null)
+  libButton('GEN-2000x1000').click()
+  const p1 = platform()
+  ok('platform default height', p1?.height === presets[Math.floor(presets.length / 2)], p1)
+  libButton('GEN-2000x1000').click()
+  const p2 = platform()
+  ok('platform placed beside', !!p1 && !!p2 && p2.x === p1.x + 2000 && p2.y === p1.y && p2.height === p1.height, p2)
+  change('f-preset', '400')
+  ok('height preset', platform()?.height === 400)
+  const p2r = p2 && resolvePlatform(p2, app.catalogs)
+  change('f-height', '50')
+  ok('minimum height', !!p2r && platform()?.height === minHeight(p2r.spec), platform())
+  ok('platform fields', byId('field-z', HTMLElement).hidden && !byId('field-height', HTMLElement).hidden && byId('btn-tilt', HTMLButtonElement).hidden)
+
+  libButton('GEN-CUSTOM').click()
+  ok('custom size fields', !byId('field-size', HTMLElement).hidden)
+  change('f-width', '1500')
+  const p3 = platform()
+  ok('custom width', p3?.width === 1500 && p3.depth === 1000, p3)
+
+  change('platform-maker', 'Bütec')
+  const buetec = app.catalogs.platforms['Bütec'].parts.find((p) => p.weight_kg !== null)
+  if (!buetec || !p3) throw new Error('no Bütec part with weight')
+  libButton(buetec.id).click()
+  const p4 = platform()
+  const p3r = resolvePlatform(p3, app.catalogs)
+  ok('Bütec beside custom', !!p4 && !!p3r && p4.x - (p3.x + p3r.width / 2) === (resolvePlatform(p4, app.catalogs)?.width ?? 0) / 2, p4)
+  ok('Bütec weight from catalogue', byId('sel-info', HTMLElement).textContent?.includes(String(buetec.weight_kg)) === true)
+
+  // drag a 1 × 1 m platform close to the right edge of p4: snaps edge to edge, flush
+  change('platform-maker', 'Generic')
+  app.select(null)
+  libButton('GEN-1000x1000').click()
+  const p5 = platform()
+  if (!p4 || !p5) throw new Error('platform setup failed')
+  const r4 = resolvePlatform(p4, app.catalogs)
+  if (!r4) throw new Error('p4 unresolved')
+  const f4 = footprint(p4, r4.width, r4.depth)
+  view.fit()
+  await tick(300)
+  pointer('pointerdown', view.toScreen([p5.x, p5.y, p5.height]))
+  ok('pointer selects platform', app.selected === p5.uuid, app.selected)
+  const dropAt = view.toScreen([f4.maxX + 500 + 80, f4.minY + 500 + 60, p5.height])
+  pointer('pointermove', dropAt)
+  pointer('pointerup', dropAt)
+  const p5b = platform(p5.uuid)
+  ok('platform snaps edge to edge', p5b?.x === f4.maxX + 500 && p5b.y === f4.minY + 500, { p5b, f4 })
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
+  ok('platform turn', platform()?.yaw === 90)
+  const platformCount = app.doc.items.filter(isPlatform).length
+
+  // ---- save, new, open ----------------------------------------------------------------
   const before = serializeProject(app.doc)
   await app.save()
   ok('saved = not dirty', !app.history.dirty)
   click('btn-new')
   ok('new project is empty', app.doc.items.length === 0)
   await app.open()
-  ok('save/open roundtrip', serializeProject(app.doc) === before && view.meshCount === 3)
+  ok('save/open roundtrip', serializeProject(app.doc) === before && view.meshCount === app.doc.items.length)
 
-  // MVR via the export dialog
+  // ---- MVR via the export dialog ----------------------------------------------------------
   const exporting = ctx.ui.exportMvr()
   await tick(100)
   const dialogText = byId('dialog', HTMLDialogElement).textContent ?? ''
   const safetyStart = t('safety.long').split('\n\n')[0]
-  ok('export dialog shows safety + unverified', dialogText.includes(safetyStart) && dialogText.includes('⚠') && dialogText.includes(two))
+  ok('export dialog shows safety + unverified', dialogText.includes(safetyStart) && dialogText.includes('⚠') && dialogText.includes(two) && dialogText.includes(buetec.id))
   byId('export-ok', HTMLButtonElement).click()
   ok('MVR exported', (await exporting) !== null)
 
-  const glb = (id: string, cv: 'A' | 'B'): Promise<Uint8Array> => partGlb(geometries.get(id), id, cv)
-  const zip = await JSZip.loadAsync(await buildMvr(app.doc, app.catalogs, (id) => glb(id, 'B'), 'smoke'))
+  const glb = (item: Item, cv: 'A' | 'B'): Promise<Uint8Array> => {
+    const ref = geometryRef(item, app.catalogs)
+    if (!ref) throw new Error(`no shape for ${item.catalogId}`)
+    return partGlb(geometries.get(ref), materialsFor(ref), ref.key, cv)
+  }
+  const zip = await JSZip.loadAsync(
+    await buildMvr(app.doc, app.catalogs, (ref) => partGlb(geometries.get(ref), materialsFor(ref), ref.key, 'B'), 'smoke')
+  )
   const xml = (await zip.file('GeneralSceneDescription.xml')?.async('string')) ?? ''
+  const shapes = new Set(app.doc.items.map((i) => geometryRef(i, app.catalogs)?.key))
   ok('MVR: 3 trusses', (xml.match(/<Truss /g) ?? []).length === 3)
-  ok('MVR: one glb per part type', Object.keys(zip.files).filter((f) => f.endsWith('.glb')).length === 2)
+  ok('MVR: platforms as SceneObject', (xml.match(/<SceneObject /g) ?? []).length === platformCount && xml.includes('<Layer name="Stage"'))
+  ok('MVR: one glb per shape', Object.keys(zip.files).filter((f) => f.endsWith('.glb')).length === shapes.size, [...shapes])
   ok('MVR: position', xml.includes('<Position name="Front truss"') && xml.includes('<Position>'))
-  const bGlb = await zip.file(`${two}.glb`)?.async('uint8array')
-  const boundsB = bGlb ? glbBounds(bGlb) : null
+  const twoItem = app.doc.items.find((i) => i.catalogId === two)
+  const boundsB = twoItem ? glbBounds(await glb(twoItem, 'B')) : null
   ok('glb B in metres', !!boundsB && Math.abs(boundsB.max[0] - 2) < 1e-6, boundsB)
-  const boundsA = glbBounds(await glb(two, 'A'))
-  ok('glb A in millimetres', Math.abs(boundsA.max[0] - 2000) < 1e-3, boundsA)
+  const boundsA = twoItem ? glbBounds(await glb(twoItem, 'A')) : null
+  ok('glb A in millimetres', !!boundsA && Math.abs(boundsA.max[0] - 2000) < 1e-3, boundsA)
+  const someDeck = app.doc.items.find(isPlatform)
+  const deckBounds = someDeck ? glbBounds(await glb(someDeck, 'A')) : null
+  ok('platform glb: deck top at its height', !!someDeck && !!deckBounds && Math.abs(deckBounds.max[2] - someDeck.height) < 1e-3, deckBounds)
 
-  // parts list
+  // ---- parts list ----------------------------------------------------------------
+  const bom = buildBom(app.doc, app.catalogs)
+  ok('parts list has platforms', bom.hasPlatforms && bom.rows.some((r) => r.articleNo === 'GEN-CUSTOM'))
   ok('parts list exported', (await app.exportBom()) !== null)
 
-  // picture for the result
-  app.select(null)
+  // picture for the result, with a custom platform selected to show its fields
   view.fit()
+  app.select(app.doc.items.find((i) => i.catalogId === 'GEN-CUSTOM')?.uuid ?? null)
   await tick(400)
 
   const failed = Object.entries(checks).filter(([, v]) => v !== true)

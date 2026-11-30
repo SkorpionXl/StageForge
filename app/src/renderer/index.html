@@ -26,12 +26,26 @@
     <div id="body">
       <aside id="library" class="panel">
         <h2 data-i18n="library.title"></h2>
-        <label>
-          <span data-i18n="library.system"></span>
-          <select id="system"></select>
-        </label>
-        <p class="hint" data-i18n="library.hint"></p>
-        <div id="parts"></div>
+        <div class="tabs">
+          <button id="tab-trusses" class="tab" data-i18n="library.trusses"></button>
+          <button id="tab-platforms" class="tab" data-i18n="library.platforms"></button>
+        </div>
+        <section id="lib-trusses">
+          <label>
+            <span data-i18n="library.system"></span>
+            <select id="system"></select>
+          </label>
+          <p class="hint" data-i18n="library.hint"></p>
+          <div id="parts" class="part-list"></div>
+        </section>
+        <section id="lib-platforms" hidden>
+          <label>
+            <span data-i18n="library.manufacturer"></span>
+            <select id="platform-maker"></select>
+          </label>
+          <p class="hint" data-i18n="library.platformHint"></p>
+          <div id="platform-parts" class="part-list"></div>
+        </section>
       </aside>
 
       <main id="viewport">
@@ -44,13 +58,23 @@
         <div id="sel-form" hidden>
           <p id="sel-info"></p>
           <label><span data-i18n="sel.name"></span><input id="f-name" type="text" /></label>
-          <label>
+          <label id="field-position">
             <span data-i18n="sel.position"></span>
             <input id="f-position" type="text" data-i18n-placeholder="sel.positionHint" />
           </label>
-          <label><span data-i18n="sel.x"></span><input id="f-x" type="number" step="100" /></label>
-          <label><span data-i18n="sel.y"></span><input id="f-y" type="number" step="100" /></label>
-          <label><span data-i18n="sel.z"></span><input id="f-z" type="number" step="100" /></label>
+          <div class="row">
+            <label><span data-i18n="sel.x"></span><input id="f-x" type="number" step="100" /></label>
+            <label><span data-i18n="sel.y"></span><input id="f-y" type="number" step="100" /></label>
+          </div>
+          <label id="field-z"><span data-i18n="sel.z"></span><input id="f-z" type="number" step="100" /></label>
+          <div id="field-height" class="row">
+            <label><span data-i18n="sel.height"></span><input id="f-height" type="number" step="100" /></label>
+            <label><span data-i18n="sel.preset"></span><select id="f-preset"></select></label>
+          </div>
+          <div id="field-size" class="row">
+            <label><span data-i18n="sel.width"></span><input id="f-width" type="number" step="100" /></label>
+            <label><span data-i18n="sel.depth"></span><input id="f-depth" type="number" step="100" /></label>
+          </div>
           <div class="row">
             <button id="btn-turn" title="R" data-i18n="sel.turn"></button>
             <button id="btn-tilt" title="K" data-i18n="sel.tilt"></button>

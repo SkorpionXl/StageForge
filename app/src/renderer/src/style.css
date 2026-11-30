@@ -29,9 +29,13 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; backgrou
 #status { min-height: 26px; padding: 4px 10px; background: var(--panel); border-top: 1px solid var(--line); color: var(--accent); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 4px 0; }
-#parts { display: flex; flex-direction: column; gap: 3px; }
-.row { display: flex; gap: 6px; }
-.row > * { flex: 1; }
+#library section { display: flex; flex-direction: column; gap: 8px; }
+.part-list { display: flex; flex-direction: column; gap: 3px; }
+.tabs { display: flex; gap: 4px; }
+.tabs .tab { flex: 1; text-align: center; }
+.tabs .tab.active { background: var(--accent); color: #222; font-weight: 600; }
+.row { display: flex; gap: 6px; align-items: flex-end; }
+.row > * { flex: 1; min-width: 0; }
 button { background: #3a414a; color: var(--text); border: 0; border-radius: 4px; padding: 6px 9px; cursor: pointer; font: inherit; }
 button:hover:not(:disabled) { background: #4a525d; }
 button:disabled { opacity: 0.45; cursor: default; }

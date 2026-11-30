@@ -4,8 +4,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Vec3 } from '../../core/math'
-import type { SceneDoc } from '../../core/model'
-import { ALUMINIUM, HIGHLIGHT, type GeometryCache } from './meshes'
+import { geometryRef } from '../../core/geometryRef'
+import { placementOf, type SceneDoc } from '../../core/model'
+import { HIGHLIGHT, materialsFor, type GeometryCache } from './meshes'
 
 export interface ViewEvents {
   pick(uuid: string | null): void
@@ -67,21 +68,25 @@ export class View {
   sync(doc: SceneDoc, selected: string | null, freeEnds: Vec3[]): void {
     const alive = new Set<string>()
     for (const item of doc.items) {
+      const ref = geometryRef(item, this.geometries.catalogs)
+      if (!ref) continue
       alive.add(item.uuid)
+      const geometry = this.geometries.get(ref)
+      const material = item.uuid === selected ? HIGHLIGHT : materialsFor(ref)
       let mesh = this.meshes.get(item.uuid)
-      const geometry = this.geometries.get(item.catalogId)
       if (!mesh) {
-        mesh = new THREE.Mesh(geometry, ALUMINIUM)
+        mesh = new THREE.Mesh(geometry, material)
         mesh.userData.uuid = item.uuid
         this.meshes.set(item.uuid, mesh)
         this.scene.add(mesh)
       }
       mesh.geometry = geometry
-      mesh.material = item.uuid === selected ? HIGHLIGHT : ALUMINIUM
-      mesh.position.set(item.x, item.y, item.z)
+      mesh.material = material
+      const p = placementOf(item)
+      mesh.position.set(p.x, p.y, p.z)
       // same rotation as the MVR matrix: Rz(yaw) · Ry(pitch) · Rx(roll)
       const r = Math.PI / 180
-      mesh.rotation.set(item.roll * r, item.pitch * r, item.yaw * r, 'ZYX')
+      mesh.rotation.set(p.roll * r, p.pitch * r, p.yaw * r, 'ZYX')
     }
     for (const [uuid, mesh] of this.meshes) {
       if (!alive.has(uuid)) {

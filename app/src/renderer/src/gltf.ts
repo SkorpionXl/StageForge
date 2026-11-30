@@ -5,7 +5,6 @@
 
 import * as THREE from 'three'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
-import { ALUMINIUM } from './meshes'
 
 export type GlbConvention = 'A' | 'B'
 
@@ -16,11 +15,16 @@ export function conventionMatrix(c: GlbConvention): THREE.Matrix4 {
   return scale.multiply(rotate)
 }
 
-/** Binary glTF of one part with the vertices baked into the chosen convention. */
-export async function partGlb(geometry: THREE.BufferGeometry, name: string, c: GlbConvention): Promise<Uint8Array> {
+/** Binary glTF of one shape with the vertices baked into the chosen convention. */
+export async function partGlb(
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material | THREE.Material[],
+  name: string,
+  c: GlbConvention
+): Promise<Uint8Array> {
   const g = geometry.clone()
   g.applyMatrix4(conventionMatrix(c))
-  const mesh = new THREE.Mesh(g, ALUMINIUM)
+  const mesh = new THREE.Mesh(g, material)
   mesh.name = name
   const result = await new GLTFExporter().parseAsync(mesh, { binary: true })
   g.dispose()
