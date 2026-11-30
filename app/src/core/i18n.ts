@@ -19,6 +19,14 @@ const en = {
   'platform.indoor': 'indoor',
   'platform.outdoor': 'outdoor',
   'platform.schematicLegs': 'Legs are drawn schematically.',
+  'library.fixtures': 'Fixtures',
+  'library.loadGdtf': 'Load GDTF…',
+  'library.fixtureHint': 'Load GDTF files (e.g. from gdtf-share.com), then click a type to insert. With a truss selected the fixture hangs under it.',
+  'library.noTypes': 'No fixture types loaded yet.',
+  'fixture.hanging': 'hanging',
+  'fixture.standing': 'standing',
+  'fixture.channels': '{count} ch',
+  'fixture.schematicBox': 'Box drawn schematically (no models in the GDTF).',
 
   'sel.title': 'Selection',
   'sel.none': 'Nothing selected',
@@ -34,6 +42,16 @@ const en = {
   'sel.presetNone': '–',
   'sel.width': 'Width (mm)',
   'sel.depth': 'Depth (mm)',
+  'sel.mode': 'DMX mode',
+  'sel.fixtureId': 'Fixture ID',
+  'sel.universe': 'Universe',
+  'sel.address': 'Address',
+  'sel.nextFree': 'Next free',
+  'sel.layer': 'Layer',
+  'sel.mount': 'Mounting',
+  'sel.zHang': 'Height of hang point (mm)',
+  'sel.patch': 'Patch {range} ({count} ch)',
+  'sel.unpatched': 'Not patched',
   'sel.name': 'Name',
   'sel.position': 'Position (MVR)',
   'sel.positionHint': 'e.g. Front truss',
@@ -60,6 +78,11 @@ const en = {
   'status.noRoom': 'No free side next to the selection – placed separately',
   'status.separate': '{id} does not fit onto the selection – placed separately',
   'status.minHeight': 'Lowest possible height is {mm} mm (deck + frame)',
+  'status.gdtfLoaded': '{count} fixture types loaded',
+  'status.gdtfFailed': 'Could not read {file}: {message}',
+  'status.hung': '{id} hung on {target}',
+  'status.patchProblems': '{count} patch problems',
+  'status.missingGdtf': 'GDTF file missing for: {files}',
   'status.snapped': 'Snapped to {target}',
   'status.deleted': '{id} deleted',
   'status.undo': 'Undone',
@@ -80,6 +103,7 @@ const en = {
   'project.unsupportedVersion': 'Project version {version} is not supported.',
   'project.unknownPart': 'Unknown part {id} was skipped.',
   'project.newUuid': '{id}: missing or duplicate id, a new one was assigned.',
+  'project.unknownMode': 'Mode "{mode}" not found in {type}, the first mode is used.',
 
   'catalog.errorTitle': 'The part catalogues in data/ could not be loaded:',
 
@@ -90,6 +114,7 @@ const en = {
   'export.title': 'Export MVR',
   'export.unverified': '{count} parts use catalogue data that has not been checked against the manufacturer yet:',
   'export.allVerified': 'All parts use verified catalogue data.',
+  'export.patchProblems': 'Patch problems:',
   'export.convention': 'Axes inside the .glb files (spike S1 – until it is clear what grandMA3 expects)',
   'export.conventionA': 'A: millimetres, Z up (like MVR)',
   'export.conventionB': 'B: metres, Y up (glTF standard)',
@@ -127,6 +152,11 @@ const en = {
   'bom.platform': '{manufacturer} platform {size}',
   'bom.customSize': 'custom size',
   'bom.legsMissing': 'Platform legs are not included in this list yet.',
+  'patch.overlap': '{a} and {b} overlap in universe {universe} ({from}–{to})',
+  'patch.overflow': '{name} runs past address 512 in universe {universe} (up to {last})',
+  'patch.duplicateId': 'Fixture ID {id} is used {count} times',
+  'patch.unknownMode': '{name}: DMX mode not found in the GDTF',
+  'patch.multiBreak': '{name}: mode has several DMX breaks, only break 1 is patched',
 
   'menu.file': 'File',
   'menu.quit': 'Quit',
@@ -142,7 +172,8 @@ const en = {
 
   'file.project': 'StageForge project',
   'file.mvr': 'My Virtual Rig',
-  'file.csv': 'CSV table'
+  'file.csv': 'CSV table',
+  'file.gdtf': 'GDTF fixture type'
 } as const
 
 export type MessageKey = keyof typeof en
@@ -165,6 +196,14 @@ const de: Record<MessageKey, string> = {
   'platform.indoor': 'innen',
   'platform.outdoor': 'außen',
   'platform.schematicLegs': 'Beine werden schematisch gezeichnet.',
+  'library.fixtures': 'Lampen',
+  'library.loadGdtf': 'GDTF laden …',
+  'library.fixtureHint': 'GDTF-Dateien laden (z. B. von gdtf-share.com), dann auf einen Typ klicken. Ist eine Traverse ausgewählt, hängt die Lampe darunter.',
+  'library.noTypes': 'Noch keine Gerätetypen geladen.',
+  'fixture.hanging': 'hängend',
+  'fixture.standing': 'stehend',
+  'fixture.channels': '{count} Kanäle',
+  'fixture.schematicBox': 'Box schematisch gezeichnet (keine Modelle in der GDTF).',
 
   'sel.title': 'Auswahl',
   'sel.none': 'Nichts ausgewählt',
@@ -180,6 +219,16 @@ const de: Record<MessageKey, string> = {
   'sel.presetNone': '–',
   'sel.width': 'Breite (mm)',
   'sel.depth': 'Tiefe (mm)',
+  'sel.mode': 'DMX-Mode',
+  'sel.fixtureId': 'FixtureID',
+  'sel.universe': 'Universe',
+  'sel.address': 'Adresse',
+  'sel.nextFree': 'Nächste freie',
+  'sel.layer': 'Layer',
+  'sel.mount': 'Montage',
+  'sel.zHang': 'Höhe Aufhängepunkt (mm)',
+  'sel.patch': 'Patch {range} ({count} Kanäle)',
+  'sel.unpatched': 'Nicht gepatcht',
   'sel.name': 'Name',
   'sel.position': 'Position (MVR)',
   'sel.positionHint': 'z. B. Fronttraverse',
@@ -206,6 +255,11 @@ const de: Record<MessageKey, string> = {
   'status.noRoom': 'Neben der Auswahl ist kein Platz frei – separat platziert',
   'status.separate': '{id} passt nicht an die Auswahl – separat platziert',
   'status.minHeight': 'Niedrigste mögliche Höhe ist {mm} mm (Belag + Rahmen)',
+  'status.gdtfLoaded': '{count} Gerätetypen geladen',
+  'status.gdtfFailed': '{file} konnte nicht gelesen werden: {message}',
+  'status.hung': '{id} an {target} gehängt',
+  'status.patchProblems': '{count} Patch-Probleme',
+  'status.missingGdtf': 'GDTF-Datei fehlt für: {files}',
   'status.snapped': 'Eingerastet an {target}',
   'status.deleted': '{id} gelöscht',
   'status.undo': 'Rückgängig gemacht',
@@ -226,6 +280,7 @@ const de: Record<MessageKey, string> = {
   'project.unsupportedVersion': 'Projektversion {version} wird nicht unterstützt.',
   'project.unknownPart': 'Unbekanntes Teil {id} wurde übersprungen.',
   'project.newUuid': '{id}: fehlende oder doppelte ID, eine neue wurde vergeben.',
+  'project.unknownMode': 'Mode „{mode}“ gibt es in {type} nicht, der erste Mode wird benutzt.',
 
   'catalog.errorTitle': 'Die Teilekataloge in data/ konnten nicht geladen werden:',
 
@@ -236,6 +291,7 @@ const de: Record<MessageKey, string> = {
   'export.title': 'Export MVR',
   'export.unverified': '{count} Teile nutzen Katalogdaten, die noch nicht gegen den Hersteller geprüft sind:',
   'export.allVerified': 'Alle Teile nutzen geprüfte Katalogdaten.',
+  'export.patchProblems': 'Patch-Probleme:',
   'export.convention': 'Achsen in den .glb-Dateien (Spike S1 – bis klar ist, was die grandMA3 erwartet)',
   'export.conventionA': 'A: Millimeter, Z oben (wie MVR)',
   'export.conventionB': 'B: Meter, Y oben (glTF-Norm)',
@@ -273,6 +329,11 @@ const de: Record<MessageKey, string> = {
   'bom.platform': 'Podest {size} – {manufacturer}',
   'bom.customSize': 'Sondermaß',
   'bom.legsMissing': 'Podestbeine sind in dieser Liste noch nicht enthalten.',
+  'patch.overlap': '{a} und {b} überschneiden sich in Universe {universe} ({from}–{to})',
+  'patch.overflow': '{name} geht in Universe {universe} über Adresse 512 hinaus (bis {last})',
+  'patch.duplicateId': 'FixtureID {id} ist {count}-mal vergeben',
+  'patch.unknownMode': '{name}: DMX-Mode in der GDTF nicht gefunden',
+  'patch.multiBreak': '{name}: Mode hat mehrere DMX-Breaks, nur Break 1 wird gepatcht',
 
   'menu.file': 'Datei',
   'menu.quit': 'Beenden',
@@ -288,7 +349,8 @@ const de: Record<MessageKey, string> = {
 
   'file.project': 'StageForge-Projekt',
   'file.mvr': 'My Virtual Rig',
-  'file.csv': 'CSV-Tabelle'
+  'file.csv': 'CSV-Tabelle',
+  'file.gdtf': 'GDTF-Gerätetyp'
 }
 
 export type Lang = 'en' | 'de'

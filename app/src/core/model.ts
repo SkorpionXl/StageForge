@@ -42,7 +42,37 @@ export interface PlatformItem {
   depth: number | null
 }
 
-export type Item = TrussItem | PlatformItem
+export type Mount = 'hanging' | 'standing'
+
+export interface FixtureItem {
+  type: 'fixture'
+  uuid: string
+  /** key of the fixture type = GDTF file name */
+  fixtureType: string
+  /** DMX mode name from the GDTF */
+  mode: string
+  name: string
+  /** MVR position name, empty = none */
+  position: string
+  /** MVR layer name */
+  layer: string
+  fixtureId: number
+  universe: number
+  /** 1…512, null = not patched */
+  address: number | null
+  /** hang point = origin of the GDTF geometry (centre of the base plate), mm */
+  x: number
+  y: number
+  z: number
+  /** turn in plan view, 90° steps */
+  yaw: number
+  /** GDTF draws devices hanging; standing = turned upside down onto the floor */
+  mount: Mount
+}
+
+export type Item = TrussItem | PlatformItem | FixtureItem
+
+export const DEFAULT_FIXTURE_LAYER = 'Lighting'
 
 export interface SceneDoc {
   readonly items: readonly Item[]
@@ -52,10 +82,12 @@ export const EMPTY_SCENE: SceneDoc = { items: [] }
 
 export type TrussPatch = Partial<Omit<TrussItem, 'type' | 'uuid'>>
 export type PlatformPatch = Partial<Omit<PlatformItem, 'type' | 'uuid'>>
-export type ItemPatch = TrussPatch | PlatformPatch
+export type FixturePatch = Partial<Omit<FixtureItem, 'type' | 'uuid'>>
+export type ItemPatch = TrussPatch | PlatformPatch | FixturePatch
 
 export const isTruss = (i: Item): i is TrussItem => i.type === 'truss'
 export const isPlatform = (i: Item): i is PlatformItem => i.type === 'platform'
+export const isFixture = (i: Item): i is FixtureItem => i.type === 'fixture'
 
 export function newTruss(catalogId: string, init: TrussPatch = {}, uuid: string = crypto.randomUUID()): TrussItem {
   return {
@@ -90,6 +122,32 @@ export function newPlatform(catalogId: string, init: PlatformPatch = {}, uuid: s
   }
 }
 
+export function newFixture(
+  fixtureType: string,
+  mode: string,
+  init: FixturePatch = {},
+  uuid: string = crypto.randomUUID()
+): FixtureItem {
+  return {
+    type: 'fixture',
+    uuid,
+    fixtureType,
+    mode,
+    name: '',
+    position: '',
+    layer: DEFAULT_FIXTURE_LAYER,
+    fixtureId: 1,
+    universe: 1,
+    address: null,
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    mount: 'hanging',
+    ...init
+  }
+}
+
 export const findItem = (doc: SceneDoc, uuid: string | null): Item | undefined =>
   uuid === null ? undefined : doc.items.find((i) => i.uuid === uuid)
 
@@ -119,15 +177,17 @@ export function updateItem(doc: SceneDoc, uuid: string, patch: ItemPatch): Scene
   return changed ? { items } : doc
 }
 
-export const displayName = (item: Item): string => item.name || item.catalogId
+export const displayName = (item: Item): string =>
+  item.name || (item.type === 'fixture' ? item.fixtureType.replace(/\.gdtf$/i, '') : item.catalogId)
 
 export const poseOf = (i: Pose): Pose => ({ x: i.x, y: i.y, z: i.z, yaw: i.yaw, pitch: i.pitch, roll: i.roll })
 
-/** Placement of any item for the 3D view and the MVR matrix. Platforms stand on the floor. */
+/** Placement of any item for the 3D view and the MVR matrix. Platforms stand on the floor,
+ *  standing fixtures are turned upside down (GDTF draws them hanging). */
 export function placementOf(item: Item): Pose {
-  return item.type === 'truss'
-    ? poseOf(item)
-    : { x: item.x, y: item.y, z: 0, yaw: item.yaw, pitch: 0, roll: 0 }
+  if (item.type === 'truss') return poseOf(item)
+  if (item.type === 'platform') return { x: item.x, y: item.y, z: 0, yaw: item.yaw, pitch: 0, roll: 0 }
+  return { x: item.x, y: item.y, z: item.z, yaw: item.yaw, pitch: 0, roll: item.mount === 'standing' ? 180 : 0 }
 }
 
 export interface ResolvedTruss {

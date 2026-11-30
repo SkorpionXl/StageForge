@@ -261,5 +261,13 @@ export async function readGdtf(bytes: Uint8Array, key: string): Promise<FixtureT
   return parseGdtfDescription(await desc.async('string'), key)
 }
 
+/** Key of a fixture type: the GDTF file name without folders and without characters
+ *  that FAT/NTFS do not allow (it becomes a file name inside the MVR). */
+export function gdtfKey(fileName: string): string {
+  const base = fileName.split(/[\\/]/).pop() ?? fileName
+  const safe = base.replace(/[\\/:*?"<>|]/g, '_').trim() || 'fixture'
+  return /\.gdtf$/i.test(safe) ? safe : `${safe}.gdtf`
+}
+
 export const findMode = (type: FixtureType | undefined, name: string): GdtfMode | undefined =>
   type?.modes.find((m) => m.name === name)

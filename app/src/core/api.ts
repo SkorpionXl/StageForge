@@ -14,6 +14,12 @@ export interface OpenedFile {
   text: string
 }
 
+export interface BinaryFile {
+  /** file name without folders */
+  file: string
+  data: Uint8Array
+}
+
 export interface StageApi {
   appVersion(): Promise<string>
   locale(): Promise<string>
@@ -25,4 +31,6 @@ export interface StageApi {
   openProject(): Promise<OpenedFile | null>
   saveMvr(data: Uint8Array, suggestedName: string): Promise<string | null>
   saveCsv(text: string, suggestedName: string): Promise<string | null>
+  /** Lets the user pick one or more .gdtf files; empty when cancelled. */
+  openGdtf(): Promise<BinaryFile[]>
 }

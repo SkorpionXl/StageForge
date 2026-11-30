@@ -29,6 +29,7 @@
         <div class="tabs">
           <button id="tab-trusses" class="tab" data-i18n="library.trusses"></button>
           <button id="tab-platforms" class="tab" data-i18n="library.platforms"></button>
+          <button id="tab-fixtures" class="tab" data-i18n="library.fixtures"></button>
         </div>
         <section id="lib-trusses">
           <label>
@@ -45,6 +46,13 @@
           </label>
           <p class="hint" data-i18n="library.platformHint"></p>
           <div id="platform-parts" class="part-list"></div>
+        </section>
+        <section id="lib-fixtures" hidden>
+          <button id="btn-load-gdtf" data-i18n="library.loadGdtf"></button>
+          <p class="hint" data-i18n="library.fixtureHint"></p>
+          <p id="fixture-empty" class="hint" data-i18n="library.noTypes"></p>
+          <div id="fixture-types" class="part-list"></div>
+          <ul id="patch-problems" class="problems"></ul>
         </section>
       </aside>
 
@@ -66,7 +74,22 @@
             <label><span data-i18n="sel.x"></span><input id="f-x" type="number" step="100" /></label>
             <label><span data-i18n="sel.y"></span><input id="f-y" type="number" step="100" /></label>
           </div>
-          <label id="field-z"><span data-i18n="sel.z"></span><input id="f-z" type="number" step="100" /></label>
+          <label id="field-z"><span id="label-z" data-i18n="sel.z"></span><input id="f-z" type="number" step="100" /></label>
+          <div id="field-fixture">
+            <label><span data-i18n="sel.mode"></span><select id="f-mode"></select></label>
+            <div class="row">
+              <label><span data-i18n="sel.fixtureId"></span><input id="f-fixture-id" type="number" min="1" step="1" /></label>
+              <label><span data-i18n="sel.mount"></span><select id="f-mount"></select></label>
+            </div>
+            <div class="row">
+              <label><span data-i18n="sel.universe"></span><input id="f-universe" type="number" min="1" step="1" /></label>
+              <label><span data-i18n="sel.address"></span><input id="f-address" type="number" min="1" max="512" step="1" /></label>
+            </div>
+            <button id="btn-next-free" data-i18n="sel.nextFree"></button>
+            <p id="patch-info" class="hint"></p>
+            <ul id="sel-problems" class="problems"></ul>
+            <label><span data-i18n="sel.layer"></span><input id="f-layer" type="text" /></label>
+          </div>
           <div id="field-height" class="row">
             <label><span data-i18n="sel.height"></span><input id="f-height" type="number" step="100" /></label>
             <label><span data-i18n="sel.preset"></span><select id="f-preset"></select></label>

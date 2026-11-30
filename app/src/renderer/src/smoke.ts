@@ -8,7 +8,8 @@ import { straightParts, trussSystems } from '../../core/catalog'
 import { itemConnectors } from '../../core/connectors'
 import { geometryRef } from '../../core/geometryRef'
 import { t } from '../../core/i18n'
-import { findItem, isPlatform, isTruss, type Item, type PlatformItem, type TrussItem } from '../../core/model'
+import { displayName, findItem, isFixture, isPlatform, isTruss, type FixtureItem, type Item, type PlatformItem, type TrussItem } from '../../core/model'
+import { TEST_GDTF_FILE, testGdtfBytes } from '../../../test/gdtfFixture'
 import { buildMvr } from '../../core/mvr'
 import { footprint, minHeight, resolvePlatform } from '../../core/platform'
 import { serializeProject } from '../../core/project'
@@ -58,6 +59,10 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
   const platform = (uuid?: string): PlatformItem | undefined => {
     const s = uuid ? findItem(app.doc, uuid) : sel()
     return s && isPlatform(s) ? s : undefined
+  }
+  const fixture = (): FixtureItem | undefined => {
+    const s = sel()
+    return s && isFixture(s) ? s : undefined
   }
   const click = (id: string): void => byId(id, HTMLButtonElement).click()
   const change = (id: string, value: string): void => {
@@ -211,6 +216,48 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
   ok('platform turn', platform()?.yaw === 90)
   const platformCount = app.doc.items.filter(isPlatform).length
 
+  // ---- fixtures ----------------------------------------------------------------
+  click('tab-fixtures')
+  ok('fixture tab', !byId('lib-fixtures', HTMLElement).hidden)
+  const gdtfBytes = await testGdtfBytes()
+  const loaded = await app.addFixtureTypes([{ file: TEST_GDTF_FILE, data: gdtfBytes }])
+  const typeButton = (): HTMLButtonElement => {
+    const btn = document.querySelector<HTMLButtonElement>('#fixture-types button')
+    if (!btn) throw new Error('no fixture type in the library')
+    return btn
+  }
+  ok('GDTF loaded', loaded === 1 && document.querySelectorAll('#fixture-types button').length === 1)
+  app.select(b.uuid)
+  typeButton().click()
+  const f1 = fixture()
+  const bNow = findItem(app.doc, b.uuid)
+  const hangZ = bNow && isTruss(bNow) ? bNow.z - f34.profile.chord_spacing_mm / 2 - f34.profile.chord_diameter_mm / 2 : NaN
+  ok('fixture hangs under the truss', f1?.mount === 'hanging' && f1.z === hangZ && f1.fixtureId === 1 && f1.universe === 1 && f1.address === 1, f1)
+  typeButton().click()
+  const f2 = fixture()
+  const f1Size = f1 ? (app.fixtureTypes[f1.fixtureType]?.modes.find((m) => m.name === f1.mode)?.footprint ?? 0) : 0
+  ok('next fixture: next spot, ID and address', !!f1 && !!f2 && f2.z === f1.z && f2.x !== f1.x && f2.fixtureId === 2 && f2.address === 1 + f1Size, f2)
+  change('f-address', '3')
+  ok('patch overlap reported', app.patchTexts().length === 1 && document.querySelectorAll('#sel-problems li').length === 1, app.patchTexts())
+  click('btn-next-free')
+  ok('next free address solves it', fixture()?.address === 1 + f1Size && app.patchTexts().length === 0, fixture())
+  change('f-mode', 'Pixel (10ch)')
+  ok('mode change', fixture()?.mode === 'Pixel (10ch)' && (byId('patch-info', HTMLElement).textContent ?? '').includes('1.005–1.014'), byId('patch-info', HTMLElement).textContent)
+  change('f-layer', 'Front')
+  change('f-mount', 'standing')
+  const f3 = fixture()
+  ok('standing fixture on the floor', f3?.mount === 'standing' && f3.z === 0 && f3.layer === 'Front', f3)
+  if (!f3) throw new Error('fixture setup failed')
+  view.fit()
+  await tick(300)
+  pointer('pointerdown', view.toScreen([f3.x, f3.y, 200]))
+  ok('pointer selects fixture', app.selected === f3.uuid, app.selected)
+  const fixDrop = view.toScreen([2700, -60, 200])
+  pointer('pointermove', fixDrop)
+  pointer('pointerup', fixDrop)
+  ok('fixture drags onto the truss chord', fixture()?.mount === 'hanging' && fixture()?.z === hangZ && fixture()?.y === -120, fixture())
+  const fixtureCount = app.doc.items.filter(isFixture).length
+
   // ---- save, new, open ----------------------------------------------------------------
   const before = serializeProject(app.doc)
   await app.save()
@@ -231,19 +278,26 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
 
   const glb = (item: Item, cv: 'A' | 'B'): Promise<Uint8Array> => {
     const ref = geometryRef(item, app.catalogs)
-    if (!ref) throw new Error(`no shape for ${item.catalogId}`)
+    if (!ref) throw new Error(`no shape for ${displayName(item)}`)
     return partGlb(geometries.get(ref), materialsFor(ref), ref.key, cv)
   }
   const zip = await JSZip.loadAsync(
-    await buildMvr(app.doc, app.catalogs, (ref) => partGlb(geometries.get(ref), materialsFor(ref), ref.key, 'B'), 'smoke')
+    await buildMvr(
+      app.doc,
+      app.catalogs,
+      (ref) => partGlb(geometries.get(ref), materialsFor(ref), ref.key, 'B'),
+      'smoke',
+      (f) => (f === TEST_GDTF_FILE ? gdtfBytes : undefined)
+    )
   )
   const xml = (await zip.file('GeneralSceneDescription.xml')?.async('string')) ?? ''
-  const shapes = new Set(app.doc.items.map((i) => geometryRef(i, app.catalogs)?.key))
+  const shapes = new Set(app.doc.items.filter((i) => !isFixture(i)).map((i) => geometryRef(i, app.catalogs)?.key))
   ok('MVR: 3 trusses', (xml.match(/<Truss /g) ?? []).length === 3)
   ok('MVR: platforms as SceneObject', (xml.match(/<SceneObject /g) ?? []).length === platformCount && xml.includes('<Layer name="Stage"'))
+  ok('MVR: fixtures with GDTF and address', (xml.match(/<Fixture /g) ?? []).length === fixtureCount && Object.keys(zip.files).includes(TEST_GDTF_FILE) && xml.includes('<Address break="0">1</Address>') && xml.includes('<Layer name="Front"'))
   ok('MVR: one glb per shape', Object.keys(zip.files).filter((f) => f.endsWith('.glb')).length === shapes.size, [...shapes])
   ok('MVR: position', xml.includes('<Position name="Front truss"') && xml.includes('<Position>'))
-  const twoItem = app.doc.items.find((i) => i.catalogId === two)
+  const twoItem = app.doc.items.find((i) => i.type === 'truss' && i.catalogId === two)
   const boundsB = twoItem ? glbBounds(await glb(twoItem, 'B')) : null
   ok('glb B in metres', !!boundsB && Math.abs(boundsB.max[0] - 2) < 1e-6, boundsB)
   const boundsA = twoItem ? glbBounds(await glb(twoItem, 'A')) : null
@@ -253,13 +307,14 @@ export async function runSmoke(ctx: SmokeContext): Promise<{ ok: boolean; checks
   ok('platform glb: deck top at its height', !!someDeck && !!deckBounds && Math.abs(deckBounds.max[2] - someDeck.height) < 1e-3, deckBounds)
 
   // ---- parts list ----------------------------------------------------------------
-  const bom = buildBom(app.doc, app.catalogs)
+  const bom = buildBom(app.doc, app.catalogs, app.fixtureTypes)
   ok('parts list has platforms', bom.hasPlatforms && bom.rows.some((r) => r.articleNo === 'GEN-CUSTOM'))
+  ok('parts list has fixtures with GDTF weight', bom.rows.some((r) => r.articleNo === 'TSpot' && r.qty === fixtureCount && r.unitWeight === 12.5))
   ok('parts list exported', (await app.exportBom()) !== null)
 
-  // picture for the result, with a custom platform selected to show its fields
+  // picture for the result, with a fixture selected to show its fields
   view.fit()
-  app.select(app.doc.items.find((i) => i.catalogId === 'GEN-CUSTOM')?.uuid ?? null)
+  app.select(app.doc.items.find(isFixture)?.uuid ?? null)
   await tick(400)
 
   const failed = Object.entries(checks).filter(([, v]) => v !== true)

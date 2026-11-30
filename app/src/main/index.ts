@@ -3,9 +3,9 @@
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron'
 import { rmSync } from 'fs'
-import { mkdir, readFile, writeFile } from 'fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import { basename, join, resolve } from 'path'
-import type { OpenedFile } from '../core/api'
+import type { BinaryFile, OpenedFile } from '../core/api'
 import { detectLanguage, setLanguage, t, type MessageKey } from '../core/i18n'
 import { loadCatalogs } from './catalogs'
 import { readSettings, writeSettings } from './settings'
@@ -23,6 +23,7 @@ if (SMOKE) {
 }
 
 let win: BrowserWindow | null = null
+const MAX_GDTF_BYTES = 100 * 1024 * 1024
 /** Paths the user picked in a dialog (or opened) – the renderer may only write to these directly. */
 const knownPaths = new Set<string>()
 
@@ -157,6 +158,21 @@ function registerIpc(): void {
     const path = await askSavePath(isString(name) ? basename(name) : 'rig.mvr', 'mvr', 'file.mvr')
     if (path) await writeFile(path, data)
     return path
+  })
+
+  ipcMain.handle('gdtf:open', async (): Promise<BinaryFile[]> => {
+    if (SMOKE || !win) return [] // the smoke test loads its GDTF directly
+    const r = await dialog.showOpenDialog(win, {
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: t('file.gdtf'), extensions: ['gdtf'] }]
+    })
+    if (r.canceled) return []
+    const files: BinaryFile[] = []
+    for (const path of r.filePaths) {
+      if ((await stat(path)).size > MAX_GDTF_BYTES) throw new Error(`${basename(path)} is larger than 100 MB`)
+      files.push({ file: basename(path), data: new Uint8Array(await readFile(path)) })
+    }
+    return files
   })
 
   ipcMain.handle('csv:save', async (_e, text: unknown, name: unknown) => {

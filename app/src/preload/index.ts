@@ -12,7 +12,8 @@ const api: StageApi = {
   saveProject: (text, path) => ipcRenderer.invoke('project:save', text, path),
   openProject: () => ipcRenderer.invoke('project:open'),
   saveMvr: (data, name) => ipcRenderer.invoke('mvr:save', data, name),
-  saveCsv: (text, name) => ipcRenderer.invoke('csv:save', text, name)
+  saveCsv: (text, name) => ipcRenderer.invoke('csv:save', text, name),
+  openGdtf: () => ipcRenderer.invoke('gdtf:open')
 }
 
 contextBridge.exposeInMainWorld('api', api)

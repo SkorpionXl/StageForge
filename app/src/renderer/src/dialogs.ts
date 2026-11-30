@@ -54,8 +54,8 @@ function savedConvention(): GlbConvention {
   }
 }
 
-/** Export dialog: safety notice, unverified parts, axis convention. Resolves null on cancel. */
-export function showExportDialog(unverified: UnverifiedUse[]): Promise<GlbConvention | null> {
+/** Export dialog: safety notice, unverified parts, patch problems, axis convention. Null on cancel. */
+export function showExportDialog(unverified: UnverifiedUse[], patchProblems: string[] = []): Promise<GlbConvention | null> {
   return open<GlbConvention | null>(null, (close) => {
     const total = unverified.reduce((s, u) => s + u.count, 0)
     const verification = total
@@ -64,6 +64,12 @@ export function showExportDialog(unverified: UnverifiedUse[]): Promise<GlbConven
           h('ul', { className: 'unverified-list' }, unverified.map((u) => h('li', { text: `${u.id} × ${u.count}` })))
         ]
       : [h('p', { text: t('export.allVerified') })]
+    const patch = patchProblems.length
+      ? [
+          h('p', { className: 'warn', text: `⚠ ${t('export.patchProblems')}` }),
+          h('ul', { className: 'unverified-list' }, patchProblems.map((text) => h('li', { text })))
+        ]
+      : []
 
     const current = savedConvention()
     const radio = (value: GlbConvention, label: string): HTMLLabelElement => {
@@ -98,6 +104,7 @@ export function showExportDialog(unverified: UnverifiedUse[]): Promise<GlbConven
       h('h2', { text: t('export.title') }),
       h('div', { className: 'notice-box' }, paragraphs(t('safety.long'))),
       ...verification,
+      ...patch,
       conventions,
       buttons(cancel, ok)
     ]

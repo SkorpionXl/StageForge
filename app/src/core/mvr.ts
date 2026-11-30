@@ -1,15 +1,18 @@
-// MVR 1.6 export (DIN SPEC 15801): trusses and stage platforms.
-// - every truss is a <Truss> in the layer "Truss", every platform a <SceneObject> in the layer "Stage"
-// - each shape (see geometryRef.ts) is stored once as <Symdef> + .glb, items refer to it via <Symbol>
-// - UUIDs of items stay fixed (from the project); UUIDs of layers, symdefs, symbols and positions
-//   are derived from names, so a re-export into the console hits the same objects
+// MVR 1.6 export (DIN SPEC 15801): trusses, stage platforms and fixtures.
+// - trusses → <Truss> in the layer "Truss", platforms → <SceneObject> in the layer "Stage",
+//   fixtures → <Fixture> in the layer named on the fixture
+// - each truss/platform shape (see geometryRef.ts) is stored once as <Symdef> + .glb;
+//   fixtures carry no geometry, the console takes it from the GDTF file in the archive
+// - UUIDs of items stay fixed (from the project); UUIDs of layers, symdefs, symbols and
+//   positions are derived from names, so a re-export into the console hits the same objects
 // The .glb files come from outside (renderer, Three.js) – see gltf.ts for the axis convention.
 
 import JSZip from 'jszip'
 import type { Catalogs } from './catalog'
 import { geometryRef, type GeometryRef } from './geometryRef'
 import { clean, orientation, type Vec3 } from './math'
-import { displayName, placementOf, type Item, type Pose, type SceneDoc } from './model'
+import { displayName, placementOf, type FixtureItem, type Item, type Pose, type SceneDoc } from './model'
+import { UNIVERSE_SIZE } from './patch'
 
 export const MVR_PROVIDER = 'StageForge'
 
@@ -41,14 +44,21 @@ export function matrixText(pose: Pose): string {
 
 export const glbFileName = (ref: GeometryRef): string => `${ref.key}.glb`
 
+/** Absolute DMX address as MVR writes it: (universe − 1) · 512 + address. */
+export const absoluteAddress = (universe: number, address: number): number => (universe - 1) * UNIVERSE_SIZE + address
+
 export interface MvrScene {
   xml: string
-  /** shapes that need a .glb in the archive */
+  /** truss and platform shapes that need a .glb in the archive */
   geometries: GeometryRef[]
+  /** GDTF files (fixture type keys) that must be in the archive */
+  gdtf: string[]
 }
 
+const positionOf = (item: Item): string => (item.type === 'platform' ? '' : item.position.trim())
+
 function objectNode(tag: 'Truss' | 'SceneObject', item: Item, ref: GeometryRef): string {
-  const position = item.type === 'truss' ? item.position.trim() : ''
+  const position = positionOf(item)
   return [
     `          <${tag} name="${esc(displayName(item))}" uuid="${item.uuid.toUpperCase()}">`,
     `            <Matrix>${matrixText(placementOf(item))}</Matrix>`,
@@ -62,28 +72,60 @@ function objectNode(tag: 'Truss' | 'SceneObject', item: Item, ref: GeometryRef):
   ].join('\n')
 }
 
-function layer(name: string, nodes: string[]): string[] {
-  if (!nodes.length) return []
+function fixtureNode(f: FixtureItem): string {
+  const position = positionOf(f)
   return [
+    `          <Fixture name="${esc(displayName(f))}" uuid="${f.uuid.toUpperCase()}">`,
+    `            <Matrix>${matrixText(placementOf(f))}</Matrix>`,
+    `            <GDTFSpec>${esc(f.fixtureType)}</GDTFSpec>`,
+    `            <GDTFMode>${esc(f.mode)}</GDTFMode>`,
+    ...(position ? [`            <Position>${stableUuid('position', position)}</Position>`] : []),
+    `            <FixtureID>${f.fixtureId}</FixtureID>`,
+    `            <FixtureIDNumeric>${f.fixtureId}</FixtureIDNumeric>`,
+    `            <UnitNumber>0</UnitNumber>`,
+    ...(f.address === null
+      ? []
+      : [
+          `            <Addresses>`,
+          `              <Address break="0">${absoluteAddress(f.universe, f.address)}</Address>`,
+          `            </Addresses>`
+        ]),
+    `          </Fixture>`
+  ].join('\n')
+}
+
+function layerNodes(layers: Map<string, string[]>): string[] {
+  return [...layers].flatMap(([name, nodes]) => [
     `      <Layer name="${esc(name)}" uuid="${stableUuid('layer', name)}">`,
     `        <ChildList>`,
     ...nodes,
     `        </ChildList>`,
     `      </Layer>`
-  ]
+  ])
 }
 
 export function sceneXml(doc: SceneDoc, catalogs: Catalogs, providerVersion: string): MvrScene {
-  const placed = doc.items.flatMap((item) => {
-    const ref = geometryRef(item, catalogs)
-    return ref ? [{ item, ref }] : []
-  })
-  const byKey = new Map(placed.map((p) => [p.ref.key, p.ref]))
-  const geometries = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key))
-  const positions = [
-    ...new Set(placed.map(({ item }) => (item.type === 'truss' ? item.position.trim() : '')).filter(Boolean))
-  ].sort()
+  const layers = new Map<string, string[]>()
+  const add = (layer: string, node: string): void => {
+    layers.set(layer, [...(layers.get(layer) ?? []), node])
+  }
+  const shapes = new Map<string, GeometryRef>()
+  const gdtf = new Set<string>()
+  const positions = new Set<string>()
 
+  for (const item of doc.items) {
+    const ref = geometryRef(item, catalogs)
+    if (!ref) continue
+    if (positionOf(item)) positions.add(positionOf(item))
+    if (item.type === 'fixture') {
+      gdtf.add(item.fixtureType)
+      add(item.layer.trim() || 'Lighting', fixtureNode(item))
+    } else {
+      shapes.set(ref.key, ref)
+      add(item.type === 'truss' ? 'Truss' : 'Stage', objectNode(item.type === 'truss' ? 'Truss' : 'SceneObject', item, ref))
+    }
+  }
+  const geometries = [...shapes.values()].sort((a, b) => a.key.localeCompare(b.key))
   const aux = [
     ...geometries.map(
       (g) => `      <Symdef name="${esc(g.key)}" uuid="${stableUuid('symdef', g.key)}">
@@ -92,10 +134,8 @@ export function sceneXml(doc: SceneDoc, catalogs: Catalogs, providerVersion: str
         </ChildList>
       </Symdef>`
     ),
-    ...positions.map((name) => `      <Position name="${esc(name)}" uuid="${stableUuid('position', name)}"/>`)
+    ...[...positions].sort().map((name) => `      <Position name="${esc(name)}" uuid="${stableUuid('position', name)}"/>`)
   ]
-  const trusses = placed.filter((p) => p.item.type === 'truss').map((p) => objectNode('Truss', p.item, p.ref))
-  const platforms = placed.filter((p) => p.item.type === 'platform').map((p) => objectNode('SceneObject', p.item, p.ref))
 
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <GeneralSceneDescription verMajor="1" verMinor="6" provider="${MVR_PROVIDER}" providerVersion="${esc(providerVersion)}">
@@ -104,24 +144,42 @@ export function sceneXml(doc: SceneDoc, catalogs: Catalogs, providerVersion: str
 ${aux.join('\n')}
     </AUXData>
     <Layers>
-${[...layer('Truss', trusses), ...layer('Stage', platforms)].join('\n')}
+${layerNodes(layers).join('\n')}
     </Layers>
   </Scene>
 </GeneralSceneDescription>
 `
-  return { xml, geometries }
+  return { xml, geometries, gdtf: [...gdtf].sort() }
 }
 
-/** Builds the .mvr archive. `glbFor` must return the binary glTF of one shape. */
+/** A GDTF file needed for the export is not available. */
+export class MissingGdtfError extends Error {
+  constructor(readonly files: string[]) {
+    super(`missing GDTF: ${files.join(', ')}`)
+    this.name = 'MissingGdtfError'
+  }
+}
+
+/**
+ * Builds the .mvr archive. `glbFor` returns the binary glTF of one shape,
+ * `gdtfFor` the content of a GDTF file (or undefined if it is not loaded).
+ */
 export async function buildMvr(
   doc: SceneDoc,
   catalogs: Catalogs,
   glbFor: (ref: GeometryRef) => Promise<Uint8Array>,
-  providerVersion: string
+  providerVersion: string,
+  gdtfFor: (file: string) => Uint8Array | undefined = () => undefined
 ): Promise<Uint8Array> {
-  const { xml, geometries } = sceneXml(doc, catalogs, providerVersion)
+  const { xml, geometries, gdtf } = sceneXml(doc, catalogs, providerVersion)
+  const missing = gdtf.filter((f) => !gdtfFor(f))
+  if (missing.length) throw new MissingGdtfError(missing)
   const zip = new JSZip()
   zip.file('GeneralSceneDescription.xml', xml)
   for (const g of geometries) zip.file(glbFileName(g), await glbFor(g))
+  for (const f of gdtf) {
+    const bytes = gdtfFor(f)
+    if (bytes) zip.file(f, bytes)
+  }
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 }
