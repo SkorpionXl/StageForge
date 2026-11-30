@@ -102,7 +102,7 @@ Gespeichert wird nur, was der Nutzer festlegt. Maße und Gewichte kommen beim Ö
 | Objekt | wichtigste Felder |
 |---|---|
 | `PlacedTruss` | uuid, catalogId, x, y, z (Anfang der Achse, mm), yaw, pitch, roll, name, position |
-| `PlacedPlatform` | uuid, catalogId, x, y, height (Oberkante), yaw, width/depth (nur frei wählbar) |
+| `PlacedPlatform` | uuid, catalogId, name, x, y (Mitte), height (Oberkante), yaw (90°-Schritte), width/depth (nur bei freiem Maß) |
 | `PlacedFixture` | uuid, gdtfFile, mode, fixtureId, universe, address, name, x, y, z, yaw, layer |
 | `Layer` | uuid, name – wird zu MVR-Layer |
 
@@ -141,7 +141,7 @@ Ein Testprojekt, das komplett durchlaufen muss:
 | S2 | ~~Kann FreeCAD `.glb` schreiben?~~ | entfällt: Three.js `GLTFExporter` schreibt `.glb` (geprüft im Prototyp) |
 | S3 | ~~`pymvr` mitliefern?~~ | entfällt: eigener MVR-Writer in TypeScript |
 | S4 | Wie sehen Ecken/T-Stücke geometrisch aus (Schenkellänge)? | offizielle Global-Truss-Zeichnungen, echtes Teil messen |
-| S5 | Bütec: Podesthöhe = Beinlänge + ? | bei SLD/Chapel nachmessen |
+| S5 | Bütec: Podesthöhe = Beinlänge + ? | bei SLD/Chapel nachmessen. Bis dahin: Beine schematisch gezeichnet, nicht in der Stückliste |
 | S6 | Gewichte der Teile | alle `verified: false` gegen Global-Truss-Datenblatt prüfen |
 
 ## 10. Roadmap
